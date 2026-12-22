@@ -2,3 +2,37 @@
 @media(max-width:850px){.hero-grid{grid-template-columns:1fr 1fr;gap:15px}.hero-art{transform:scale(.9)}.intro-grid{gap:45px}.audit-grid,.preview-grid{gap:35px}.contact-box{gap:35px;padding:38px}.primary-nav{gap:19px}.section-pad{padding:78px 0}}
 @media(max-width:680px){.container{width:min(100% - 36px,520px)}.nav-wrap{height:66px}.brand{font-size:11px}.brand-mark{width:31px;height:31px}.menu-toggle{display:flex;width:40px;height:40px;border:1px solid #343a4b;border-radius:11px;background:transparent;flex-direction:column;align-items:center;justify-content:center;gap:5px}.menu-toggle span{width:16px;height:1.5px;background:#fff}.primary-nav{display:none;position:absolute;top:65px;left:0;right:0;background:#151925;padding:18px;flex-direction:column;align-items:stretch;gap:17px;border-bottom:1px solid #303748}.primary-nav.open{display:flex}.primary-nav a{padding:7px 4px}.primary-nav .nav-cta{text-align:center;padding:12px}.hero{padding:62px 0 20px}.hero-grid{grid-template-columns:1fr;gap:0}.hero-copy{position:relative;z-index:2}.hero h1{font-size:clamp(48px,13vw,66px)}.hero-lede{font-size:14px}.hero-actions{align-items:flex-start;flex-direction:column;gap:17px}.hero-art{height:320px;transform:none;margin-top:12px}.search-card{width:min(350px,83%)}.orbit-a{width:310px;height:210px}.orbit-b{width:340px;height:250px}.float-top{right:-2px;top:25px}.float-bottom{left:-2px;bottom:22px}.hero-bottom{margin-top:15px;font-size:7px;gap:9px}.section-pad{padding:66px 0}.intro-grid,.audit-grid,.preview-grid,.contact-box{grid-template-columns:1fr;gap:27px}.intro-copy{padding-top:0}.intro h2,.section-heading h2,.audit-copy h2,.preview-copy h2,.about-inner h2,.contact-box h2{font-size:37px}.section-heading{display:block;margin-bottom:29px}.section-heading>p{margin-top:18px}.engine-grid,.price-grid{grid-template-columns:1fr}.engine-card{min-height:225px}.audit-visual{min-height:350px}.audit-window{width:94%}.preview-art{order:2;padding:20px 4px 38px}.preview-copy{order:1}.mock-hero{padding:28px 4px 18px}.mock-hero h3{font-size:26px}.mock-shape{height:130px}.about-inner{grid-template-columns:1fr;gap:25px}.about-symbol{width:78px;height:78px;border-radius:22px;font-size:35px}.contact-box{padding:28px 22px;border-radius:19px}.footer-main{align-items:flex-start;flex-direction:column;gap:12px}.footer-bottom{flex-direction:column;gap:7px}.price-card{padding:23px}.popular-label{font-size:6px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
+
+
+/* Enquiry form privacy acknowledgement and quiet anti-spam field */
+.form-trap {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+.privacy-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 4px 0 16px;
+  color: var(--muted, #687187);
+  font-size: .86rem;
+  line-height: 1.5;
+}
+.privacy-check input {
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+  margin: 2px 0 0;
+  accent-color: #7657f6;
+}
+.form-submit:disabled {
+  opacity: .65;
+  cursor: wait;
+}
