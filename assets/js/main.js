@@ -44,6 +44,6 @@ if (form) {
     );
 
     if (status) status.textContent = 'Your email app should open with a draft. Please review it before sending.';
-    window.location.href = 'mailto:hello@cicanlocalseo.ie?subject=' + subject + '&body=' + body;
+    window.location.href = 'mailto:?subject=' + subject + '&body=' + body;
   });
 }
