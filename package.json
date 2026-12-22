@@ -1,0 +1,9 @@
+{
+  "name": "cican-local-seo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test backend/test/*.test.mjs",
+    "check": "node --check backend/src/index.js"
+  }
+}
