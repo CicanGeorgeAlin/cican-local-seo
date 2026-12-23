@@ -73,6 +73,8 @@ async function validToken(token, secret) {
   try {
     const [payload, signature, extra] = String(token || "").split(".");
     if (!payload || !signature || extra) return false;
+    // Bound parsing work and require the exact unpadded base64url HMAC-SHA256 length.
+    if (payload.length > 512 || signature.length !== 43 || !/^[A-Za-z0-9_-]+$/.test(payload) || !/^[A-Za-z0-9_-]{43}$/.test(signature)) return false;
     const key = await hmacKey(secret);
     const valid = await crypto.subtle.verify("HMAC", key, fromBase64Url(signature), new TextEncoder().encode(payload));
     if (!valid) return false;
