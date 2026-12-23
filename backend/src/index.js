@@ -158,8 +158,8 @@ export default {
         if (!fields.business_name || !fields.location || !fields.source_url || !fields.source_checked_at) return response({ error: "Business name, location, source URL and source checked date are required." },400,corsOrigin);
         const enums = {source_type:["official_website","official_register","licensed_provider","manual_field_check","other_permitted_source"],verification_status:["unverified","partially_verified","verified"],confidence:["low","medium","high"],audit_status:["not_started","in_progress","completed","not_applicable"],contact_review_status:["not_reviewed","eligible_for_human_review","do_not_contact","objection_recorded"]};
         for (const [key,allowed] of Object.entries(enums)) if (!allowed.includes(fields[key])) return response({error:"Invalid "+key+"."},400,corsOrigin);
-        if (!/^\\d{4}-\\d{2}-\\d{2}(?:T.*)?$/.test(fields.source_checked_at) || !Number.isFinite(Date.parse(fields.source_checked_at))) return response({error:"Source checked date must be a valid ISO date or timestamp."},400,corsOrigin);
-        if (fields.public_business_email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(fields.public_business_email)) return response({error:"Invalid public business email."},400,corsOrigin);
+        if (!/^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(fields.source_checked_at) || !Number.isFinite(Date.parse(fields.source_checked_at))) return response({error:"Source checked date must be a valid ISO date or timestamp."},400,corsOrigin);
+        if (fields.public_business_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.public_business_email)) return response({error:"Invalid public business email."},400,corsOrigin);
         for (const key of ["website","source_url"]) if (fields[key]) { try {const u=new URL(fields[key]);if(!["http:","https:"].includes(u.protocol))throw Error();}catch{return response({error:"Website and source URL must use http or https."},400,corsOrigin);} }
         const now=new Date().toISOString();
         try {
@@ -181,8 +181,8 @@ export default {
           if(enums[key]&&!enums[key].includes(v))return response({error:"Invalid "+key+"."},400,corsOrigin);
           if(["business_name","location","source_url","source_type","source_checked_at"].includes(key)&&!v)return response({error:key+" cannot be empty."},400,corsOrigin);
           if(["website","source_url"].includes(key)&&v){try{const u=new URL(v);if(!["http:","https:"].includes(u.protocol))throw Error();}catch{return response({error:"Website and source URL must use http or https."},400,corsOrigin);}}
-          if(key==="public_business_email"&&v&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(v))return response({error:"Invalid public business email."},400,corsOrigin);
-          if(key==="source_checked_at"&&(!Number.isFinite(Date.parse(v))||!/^\\d{4}-\\d{2}-\\d{2}/.test(v)))return response({error:"Invalid source checked date."},400,corsOrigin);
+          if(key==="public_business_email"&&v&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))return response({error:"Invalid public business email."},400,corsOrigin);
+          if(key==="source_checked_at"&&(!Number.isFinite(Date.parse(v))||!/^\d{4}-\d{2}-\d{2}/.test(v)))return response({error:"Invalid source checked date."},400,corsOrigin);
           updates.push(key+" = ?");values.push(v);
         }
         if(!updates.length)return response({error:"No prospect fields supplied."},400,corsOrigin);
