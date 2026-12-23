@@ -6,7 +6,7 @@
 - Private API: Cloudflare Worker.
 - Enquiry storage: Cloudflare D1 (SQLite).
 - Public API routes: `GET /api/health`, `POST /api/enquiries`.
-- Protected admin routes: `POST /api/admin/login`, `GET /api/admin/enquiries` — returns 50 records by default; supports `limit` (1–100) and `offset` (0–1,000,000), and returns total/has-more metadata. (paged), `PATCH /api/admin/enquiries/:id`, `GET/POST /api/admin/prospects`, and `PATCH /api/admin/prospects/:id`.
+- Protected admin routes: `POST /api/admin/login`, `GET /api/admin/enquiries` (paged), `PATCH /api/admin/enquiries/:id`, `GET/POST /api/admin/prospects`, and `PATCH /api/admin/prospects/:id`.
 - Browser requests are restricted to the exact `ALLOWED_ORIGIN` value.
 
 The Worker source and admin interface are committed, but the Worker and database are **not deployed**. The admin interface is a static shell until the API URL and authentication secrets are configured.
@@ -43,7 +43,7 @@ Before enabling the public form or admin workspace:
 
 Do not launch until each item has been completed and verified in the Cloudflare account. The repository currently contains no deployed Worker URL, D1 database ID or configured edge security rules.
 
-## Prospect register API (protected)
+## Enquiry inbox API (protected)\n\n`GET /api/admin/enquiries` returns 50 records by default, newest first. It accepts `limit` (1–100) and `offset` (0–1,000,000) and returns `pagination.total`, `limit`, `offset` and `has_more`.\n\n## Prospect register API (protected)
 
 After applying the current `backend/schema.sql` migration, an authenticated admin session can use:
 
