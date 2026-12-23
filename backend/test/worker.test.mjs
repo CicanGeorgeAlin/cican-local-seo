@@ -23,6 +23,7 @@ function envWithDb(extra = {}) {
             async all() { return { results: [{ id: 7, business: "Test business", status: "new" }] }; }
           };
         },
+        async first() { return { total: 201 }; },
         async all() { return { results: [{ id: 7, business: "Test business", status: "new" }] }; }
       };
     }
