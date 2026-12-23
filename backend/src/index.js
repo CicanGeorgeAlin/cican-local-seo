@@ -72,9 +72,38 @@ async function authorised(request, env) {
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
   return Boolean(env.SESSION_SECRET && token && await validToken(token, env.SESSION_SECRET));
 }
-async function readJson(request) {
+const TOO_LARGE = Symbol("request-too-large");
+async function readJson(request, maxBytes = 16000) {
   if (!(request.headers.get("content-type") || "").toLowerCase().includes("application/json")) return null;
-  try { return await request.json(); } catch { return null; }
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (declaredLength > maxBytes) return TOO_LARGE;
+  if (!request.body) return null;
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return TOO_LARGE;
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return null;
+  }
+  try {
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } catch { return null; }
 }
 
 export default {
@@ -101,9 +130,8 @@ export default {
     if (!env.DB && url.pathname.startsWith("/api/")) return response({ error: "Storage is not configured." }, 503, corsOrigin);
 
     if (url.pathname === "/api/enquiries" && request.method === "POST") {
-      const length = Number(request.headers.get("content-length") || 0);
-      if (length > 10000) return response({ error: "Request is too large." }, 413, corsOrigin);
-      const data = await readJson(request);
+      const data = await readJson(request, 10000);
+      if (data === TOO_LARGE) return response({ error: "Request is too large." }, 413, corsOrigin);
       if (!data || typeof data !== "object" || Array.isArray(data)) return response({ error: "Invalid JSON request." }, 400, corsOrigin);
       if (clean(data.company_website, 200)) return response({ ok: true }, 202, corsOrigin);
       const business = clean(data.business, 120);
@@ -125,7 +153,8 @@ export default {
 
     if (url.pathname === "/api/admin/login" && request.method === "POST") {
       if (!env.ADMIN_PASSWORD_HASH || !env.SESSION_SECRET) return response({ error: "Admin authentication is not configured." }, 503, corsOrigin);
-      const data = await readJson(request);
+      const data = await readJson(request, 2048);
+      if (data === TOO_LARGE) return response({ error: "Request is too large." }, 413, corsOrigin);
       if (!data || typeof data.password !== "string" || data.password.length > 200) return response({ error: "Invalid login request." }, 400, corsOrigin);
       if (!(await verifyAdminPassword(data.password, env.ADMIN_PASSWORD_HASH))) return response({ error: "The password was not accepted." }, 401, corsOrigin);
       return response({ ok: true, token: await issueToken(env.SESSION_SECRET), expires_in: TOKEN_TTL_SECONDS }, 200, corsOrigin);
@@ -158,7 +187,8 @@ export default {
         } catch { return response({ error: "Could not load prospects. Confirm the prospects table migration has been applied." }, 500, corsOrigin); }
       }
       if (url.pathname === "/api/admin/prospects" && request.method === "POST") {
-        const data = await readJson(request);
+        const data = await readJson(request, 16000);
+        if (data === TOO_LARGE) return response({ error: "Request is too large." }, 413, corsOrigin);
         if (!data || typeof data !== "object" || Array.isArray(data)) return response({ error: "Invalid JSON request." }, 400, corsOrigin);
         const fields = {
           business_name: clean(data.business_name,160), category: clean(data.category,100), location: clean(data.location,160),
@@ -183,7 +213,8 @@ export default {
       }
       const prospectMatch=url.pathname.match(/^\/api\/admin\/prospects\/(\d+)$/);
       if (prospectMatch && request.method === "PATCH") {
-        const data=await readJson(request);
+        const data=await readJson(request, 12000);
+        if(data===TOO_LARGE)return response({error:"Request is too large."},413,corsOrigin);
         if(!data||typeof data!=="object"||Array.isArray(data))return response({error:"Invalid JSON request."},400,corsOrigin);
         const enums={source_type:["official_website","official_register","licensed_provider","manual_field_check","other_permitted_source"],verification_status:["unverified","partially_verified","verified"],confidence:["low","medium","high"],audit_status:["not_started","in_progress","completed","not_applicable"],contact_review_status:["not_reviewed","eligible_for_human_review","do_not_contact","objection_recorded"]};
         const limits={business_name:160,category:100,location:160,website:1000,public_business_email:254,public_business_phone:60,source_url:1000,source_checked_at:40,evidence_notes:4000};
@@ -206,7 +237,8 @@ export default {
       const match = url.pathname.match(/^\/api\/admin\/enquiries\/(\d+)$/);
       if (match && request.method === "PATCH") {
         const id = Number(match[1]);
-        const data = await readJson(request);
+        const data = await readJson(request, 2048);
+        if (data === TOO_LARGE) return response({ error: "Request is too large." }, 413, corsOrigin);
         const allowed = ["new", "reviewed", "contacted", "closed", "archived"];
         if (!data || !allowed.includes(data.status)) return response({ error: "Invalid enquiry status." }, 400, corsOrigin);
         try {
