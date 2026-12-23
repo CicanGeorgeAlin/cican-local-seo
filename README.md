@@ -35,7 +35,7 @@ CICAN LOCAL SEO is an independent local-business visibility and website improvem
 - D1 schema for enquiries and evidence-backed prospect records.
 - Automated Node.js syntax and backend tests in GitHub Actions.
 
-The latest recorded backend-check workflow for the current main commit completed successfully. This confirms the repository's automated syntax and unit-test job, not a live Cloudflare deployment or end-to-end browser test.
+Backend checks are run for each commit. The PBKDF2 authentication update is committed, and its first automated test run exposed a malformed test-fixture hash string; a correction is now being verified. Check the Actions tab for the current run status. A passing unit-test job does not confirm a live Cloudflare deployment or end-to-end browser test.
 
 ## Principles and safeguards
 
