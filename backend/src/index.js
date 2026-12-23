@@ -135,7 +135,7 @@ export default {
       }});
     }
     if (url.pathname === "/api/health" && request.method === "GET") {
-      return response({ ok: true, service: "CICAN LOCAL SEO API", storage: env.DB ? "configured" : "not configured" });
+      return response({ ok: true, service: "CICAN LOCAL SEO API", storage: env.DB ? "configured" : "not configured" }, 200, corsOrigin);
     }
     if (!env.DB && url.pathname.startsWith("/api/")) return response({ error: "Storage is not configured." }, 503, corsOrigin);
 
