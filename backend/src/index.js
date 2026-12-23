@@ -240,6 +240,34 @@ export default {
           return response({ok:true,id:Number(r.meta?.last_row_id||0)},201,corsOrigin);
         } catch {return response({error:"Could not save prospect. Confirm the prospects table migration has been applied."},500,corsOrigin);}
       }
+      const findingsMatch = url.pathname.match(/^\/api\/admin\/prospects\/(\d+)\/findings$/);
+      if (findingsMatch && ["GET", "POST"].includes(request.method)) {
+        const prospectId = Number(findingsMatch[1]);
+        try {
+          const parent = await env.DB.prepare("SELECT id FROM prospects WHERE id = ?").bind(prospectId).first();
+          if (!parent) return response({ error: "Prospect not found." }, 404, corsOrigin);
+          if (request.method === "GET") {
+            const result = await env.DB.prepare("SELECT id, prospect_id, category, finding_status, summary, evidence_notes, source_url, checked_at, created_at, updated_at FROM audit_findings WHERE prospect_id = ? ORDER BY updated_at DESC, id DESC").bind(prospectId).all();
+            return response({ ok: true, findings: result.results || [] }, 200, corsOrigin);
+          }
+          const data = await readJson(request, 6000);
+          if (data === TOO_LARGE) return response({ error: "Request is too large." }, 413, corsOrigin);
+          if (!data || typeof data !== "object" || Array.isArray(data)) return response({ error: "Invalid JSON request." }, 400, corsOrigin);
+          const category = clean(data.category, 80);
+          const status = clean(data.finding_status, 40);
+          const summary = clean(data.summary, 240);
+          const notes = clean(data.evidence_notes, 3000);
+          const sourceUrl = clean(data.source_url, 1000);
+          const checkedAt = clean(data.checked_at, 40);
+          if (!category || !summary || !checkedAt) return response({ error: "Category, summary and checked date are required." }, 400, corsOrigin);
+          if (!["verified_issue", "possible_opportunity", "not_checked", "not_applicable"].includes(status)) return response({ error: "Invalid finding status." }, 400, corsOrigin);
+          if (!validIsoDate(checkedAt)) return response({ error: "Checked date must be a valid ISO date or timestamp." }, 400, corsOrigin);
+          if (sourceUrl) { try { const parsed = new URL(sourceUrl); if (!["http:", "https:"].includes(parsed.protocol)) throw Error(); } catch { return response({ error: "Evidence source must use http or https." }, 400, corsOrigin); } }
+          const now = new Date().toISOString();
+          const saved = await env.DB.prepare("INSERT INTO audit_findings (prospect_id, category, finding_status, summary, evidence_notes, source_url, checked_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(prospectId, category, status, summary, notes, sourceUrl || null, checkedAt, now, now).run();
+          return response({ ok: true, id: Number(saved.meta?.last_row_id || 0) }, 201, corsOrigin);
+        } catch { return response({ error: "Could not access audit findings. Confirm the audit findings migration has been applied." }, 500, corsOrigin); }
+      }
       const prospectMatch=url.pathname.match(/^\/api\/admin\/prospects\/(\d+)$/);
       if (prospectMatch && request.method === "PATCH") {
         const data=await readJson(request, 12000);
