@@ -34,6 +34,22 @@ test("health endpoint reports service availability", async () => {
   const res = await worker.fetch(new Request("https://api.example/api/health"), env);
   assert.equal(res.status, 200);
   assert.equal((await res.json()).ok, true);
+  assert.equal(res.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(res.headers.get("x-frame-options"), "DENY");
+  assert.equal(res.headers.get("referrer-policy"), "no-referrer");
+  assert.ok(res.headers.get("content-security-policy").includes("default-src"));
+});
+
+test("allowed CORS preflight includes defensive response headers", async () => {
+  const { env } = envWithDb();
+  const res = await worker.fetch(new Request("https://api.example/api/enquiries", {
+    method: "OPTIONS",
+    headers: { Origin: origin, "Access-Control-Request-Method": "POST" }
+  }), env);
+  assert.equal(res.status, 204);
+  assert.equal(res.headers.get("access-control-allow-origin"), origin);
+  assert.equal(res.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(res.headers.get("x-frame-options"), "DENY");
 });
 
 test("unknown routes return 404", async () => {
