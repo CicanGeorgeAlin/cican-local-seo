@@ -174,6 +174,28 @@ test("admin enquiry pagination is bounded and returns total metadata", async () 
   assert.deepEqual(calls.at(-1).values, [100, 50]);
 });
 
+test("admin pagination applies safe defaults to zero and malformed parameters", async () => {
+  const { env, calls } = envWithDb({ ADMIN_PASSWORD_HASH: passwordHash("test-only-password"), SESSION_SECRET: "test-session-secret" });
+  const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: "test-only-password" })
+  }), env);
+  const { token } = await login.json();
+
+  for (const path of [
+    "/api/admin/enquiries?limit=0&offset=-20",
+    "/api/admin/prospects?limit=invalid&offset=invalid"
+  ]) {
+    const res = await worker.fetch(new Request("https://api.example" + path, {
+      headers: { Authorization: "Bearer " + token }
+    }), env);
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.pagination.limit, 50);
+    assert.equal(body.pagination.offset, 0);
+    assert.deepEqual(calls.at(-1).values.slice(-2), [50, 0]);
+  }
+});
+
 test("prospect pagination preserves filters in count and page queries", async () => {
   const { env, calls } = envWithDb({ ADMIN_PASSWORD_HASH: passwordHash("test-only-password"), SESSION_SECRET: "test-session-secret" });
   const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
