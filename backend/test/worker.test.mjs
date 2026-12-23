@@ -211,3 +211,39 @@ test("prospect update rejects unknown fields", async () => {
   }), env);
   assert.equal(res.status, 401);
 });
+
+
+test("authenticated prospect search uses literal substring matching and returns results", async () => {
+  const password = "test-only-password";
+  const hash = createHash("sha256").update(password).digest("hex");
+  const { env, calls } = envWithDb({ ADMIN_PASSWORD_HASH: hash, SESSION_SECRET: "test-session-secret" });
+  const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password })
+  }), env);
+  const { token } = await login.json();
+  const res = await worker.fetch(new Request("https://api.example/api/admin/prospects?q=100%25%5F", {
+    headers: { Authorization: "Bearer " + token }
+  }), env);
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).prospects.length, 1);
+  assert.match(calls.at(-1).sql, /instr\(lower\(business_name\), lower\(\?\)\)/);
+  assert.deepEqual(calls.at(-1).values, ["100%_", "100%_", "100%_"]);
+});
+
+test("authenticated prospect update rejects inherited property names", async () => {
+  const password = "test-only-password";
+  const hash = createHash("sha256").update(password).digest("hex");
+  const { env, calls } = envWithDb({ ADMIN_PASSWORD_HASH: hash, SESSION_SECRET: "test-session-secret" });
+  const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password })
+  }), env);
+  const { token } = await login.json();
+  for (const key of ["constructor", "toString", "__proto__"]) {
+    const res = await worker.fetch(new Request("https://api.example/api/admin/prospects/7", {
+      method: "PATCH", headers: { "content-type": "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify({ [key]: "unexpected" })
+    }), env);
+    assert.equal(res.status, 400, key);
+  }
+  assert.equal(calls.length, 0);
+});
