@@ -52,6 +52,20 @@ test("allowed CORS preflight includes defensive response headers", async () => {
   assert.equal(res.headers.get("x-frame-options"), "DENY");
 });
 
+test("health endpoint returns CORS only to the configured site origin", async () => {
+  const { env } = envWithDb();
+  const allowed = await worker.fetch(new Request("https://api.example/api/health", {
+    headers: { Origin: origin }
+  }), env);
+  assert.equal(allowed.status, 200);
+  assert.equal(allowed.headers.get("access-control-allow-origin"), origin);
+  const denied = await worker.fetch(new Request("https://api.example/api/health", {
+    headers: { Origin: "https://untrusted.example" }
+  }), env);
+  assert.equal(denied.status, 403);
+  assert.equal(denied.headers.get("access-control-allow-origin"), null);
+});
+
 test("unknown routes return 404", async () => {
   const { env } = envWithDb();
   const res = await worker.fetch(new Request("https://api.example/not-a-route"), env);
