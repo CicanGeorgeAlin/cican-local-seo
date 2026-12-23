@@ -29,6 +29,20 @@ The Worker source and admin interface are committed, but the Worker and database
 
 The admin session is signed, expires after eight hours and is held in browser memory only. Enquiry status `archived` is an organisational label, not erasure of the underlying personal data; honour deletion requests through a separately documented, verified retention/erasure process. Password and signing secret must never be committed to Git or placed in frontend JavaScript. The dashboard path is not a security boundary; API authentication is.
 
+### Production configuration gate
+
+Before enabling the public form or admin workspace:
+
+- Confirm `ALLOWED_ORIGIN` is exactly `https://cicangeorgealin.github.io` (an origin contains no repository path and no trailing slash). Do not use `*`.
+- Replace the D1 database ID placeholder with the ID returned by Cloudflare. Do not commit credentials or secrets.
+- Configure the deployed Worker URL in the API-base meta setting in both `index.html` and `admin/index.html`; verify that browser requests use HTTPS and the intended Worker.
+- Configure Cloudflare edge rate-limiting/WAF rules for `POST /api/admin/login` and `POST /api/enquiries`. Set thresholds based on observed legitimate traffic, apply a temporary block or managed challenge to repeated abuse, and test that ordinary form submissions and admin login remain usable. Do not treat an in-memory Worker counter as reliable distributed rate limiting.
+- Put the admin route behind Cloudflare Access with MFA where feasible. Keep the PBKDF2 password record and independent session signing secret as Worker secrets.
+- Publish the privacy notice and approve a retention/deletion schedule before storing real enquiries or prospect contact details. Test erasure against the actual D1 records; changing a status to `archived` is not erasure.
+- Use synthetic records for acceptance tests. Verify health, database binding, enquiry creation, admin login, list and update, prospect create/search/update, rejected origins, invalid sessions, and rate-limit behaviour before launch.
+
+Do not launch until each item has been completed and verified in the Cloudflare account. The repository currently contains no deployed Worker URL, D1 database ID or configured edge security rules.
+
 ## Prospect register API (protected)
 
 After applying the current `backend/schema.sql` migration, an authenticated admin session can use:
