@@ -5,43 +5,49 @@
 - Public website: GitHub Pages (static files only).
 - Private API: Cloudflare Worker.
 - Enquiry storage: Cloudflare D1 (SQLite).
-- API routes: `GET /api/health`, `POST /api/enquiries`.
-- Browser-to-API requests are restricted by the exact `ALLOWED_ORIGIN` value.
+- Public API routes: `GET /api/health`, `POST /api/enquiries`.
+- Protected admin routes: `POST /api/admin/login`, `GET /api/admin/enquiries`, `PATCH /api/admin/enquiries/:id`.
+- Browser requests are restricted to the exact `ALLOWED_ORIGIN` value.
 
-This repository contains the backend source and database schema. It is **not deployed yet**. No Cloudflare account credentials, database identifiers, API tokens or customer data are stored in Git.
+The Worker source and admin interface are committed, but the Worker and database are **not deployed**. The admin interface is a static shell until the API URL and authentication secrets are configured.
 
-## Deploy when the Cloudflare account is ready
+## Deploy
 
-1. Install Node.js and Wrangler locally: `npm install -g wrangler`.
+1. Install Node.js and Wrangler: `npm install -g wrangler`.
 2. Authenticate: `wrangler login`.
-3. Create the D1 database: `wrangler d1 create cican-local-seo`.
-4. Copy the returned database ID into `backend/wrangler.toml`, replacing the placeholder.
-5. From the repository root, apply the schema: `wrangler d1 execute cican-local-seo --remote --file=backend/schema.sql`.
-6. Deploy the Worker: `wrangler deploy --config backend/wrangler.toml`.
-7. Set `ALLOWED_ORIGIN` to the exact production website origin. Do not use a wildcard.
-8. Test `GET https://YOUR-WORKER.workers.dev/api/health`.
-9. Add the deployed Worker URL to the website's `meta[name="cican-api-base"]` content value, then test a real enquiry with non-production test data.
+3. Create D1: `wrangler d1 create cican-local-seo`.
+4. Put the returned database ID into `backend/wrangler.toml`, replacing the placeholder.
+5. Apply schema: `wrangler d1 execute cican-local-seo --remote --file=backend/schema.sql`.
+6. Deploy: `wrangler deploy --config backend/wrangler.toml`.
+7. Set the exact production origin in `ALLOWED_ORIGIN`; never use a wildcard.
+8. Generate a SHA-256 password hash locally (do not put the password itself in Git):
+   `node -e "const c=require('node:crypto');process.stdout.write(c.createHash('sha256').update(process.argv[1]).digest('hex'))" "YOUR-STRONG-ADMIN-PASSWORD"`
+9. Add the hash as a Worker secret: `wrangler secret put ADMIN_PASSWORD_HASH`.
+10. Generate a separate random signing secret and add it: `openssl rand -hex 32`, then `wrangler secret put SESSION_SECRET`.
+11. Add the deployed Worker URL to the `meta[name="cican-api-base"]` content value in both `index.html` and `admin/index.html`.
+12. Test the health route, a test enquiry, admin login, inbox loading and status updates before using real customer information.
 
-The worker URL and public origin are not secrets. Never put Cloudflare API tokens or database credentials in frontend files.
+The admin session is signed, expires after eight hours and is held in browser memory only. Password and signing secret must never be committed to Git or placed in frontend JavaScript. The dashboard path is not a security boundary; API authentication is.
 
-## Enquiry privacy
+## Privacy and security
 
-The endpoint stores only the business name, optional website, town/area, email address, privacy acknowledgement and creation timestamp. It does not collect marketing consent or authorise promotional mailing. An enquiry is a request for a response, not permission for unrelated marketing.
+The endpoint stores business name, optional website, town/area, email, privacy acknowledgement and timestamp. It does not collect marketing consent. An enquiry is a request for a response, not permission for unrelated marketing.
 
-Before accepting real customer data, publish a privacy notice explaining the controller identity, purpose, lawful basis, retention period, recipients/processors, rights and contact route. Set a documented retention/deletion process and restrict D1 access. Add rate limiting/abuse controls before promoting the form widely. Do not use this endpoint for bulk prospecting or store scraped personal contact details.
+Before accepting real customer data, publish a privacy notice explaining controller identity, purpose, lawful basis, retention, recipients/processors, rights and contact route. Set a documented deletion schedule and restrict D1 access. Add Cloudflare rate limiting/WAF protection to the public enquiry and admin login routes before promoting the form. Consider MFA or Cloudflare Access for stronger administrator protection. Do not use this endpoint for bulk prospecting or store scraped personal contact details.
 
 ## Current limitations
 
-- No admin dashboard or authenticated staff access yet.
+- Worker and D1 remain undeployed; no production API is connected.
+- Admin dashboard supports enquiry review/status only; it is not a full CRM.
 - No email notification or automatic sending.
-- No business discovery provider connected.
-- No audit provider connected.
-- No payment processing.
-- The frontend retains its email-draft fallback until a Worker URL is configured.
-- The health endpoint confirms Worker availability, not database read/write health.
+- No business discovery provider, live audit provider or payment processing.
+- The public form retains an email-draft fallback until the API URL is configured.
+- Health endpoint confirms Worker availability and reports whether a DB binding exists, not full database integrity.
 
-## Local checks
+## Checks
 
 From the repository root:
-- `node --check backend/src/index.js`
-- Review `backend/schema.sql` before applying to a production database.
+- `npm run check`
+- `npm test`
+
+Review schema and test with non-production data before going live.
