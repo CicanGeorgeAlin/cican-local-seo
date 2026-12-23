@@ -1,21 +1,26 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.js";
+import { createHash } from "node:crypto";
 
 const origin = "https://cicangeorgealin.github.io";
-function envWithDb() {
+function envWithDb(extra = {}) {
   const calls = [];
   const DB = {
     prepare(sql) {
       return {
         bind(...values) {
           calls.push({ sql, values });
-          return { async run() { return { meta: { last_row_id: 7 } }; } };
-        }
+          return {
+            async run() { return { meta: { last_row_id: 7, changes: 1 } }; },
+            async all() { return { results: [{ id: 7, business: "Test business", status: "new" }] }; }
+          };
+        },
+        async all() { return { results: [{ id: 7, business: "Test business", status: "new" }] }; }
       };
     }
   };
-  return { env: { DB, ALLOWED_ORIGIN: origin }, calls };
+  return { env: { DB, ALLOWED_ORIGIN: origin, ...extra }, calls };
 }
 
 test("health endpoint reports service availability", async () => {
@@ -48,13 +53,7 @@ test("valid enquiry is stored and receives a reference", async () => {
   const req = new Request("https://api.example/api/enquiries", {
     method: "POST",
     headers: { "content-type": "application/json", Origin: origin },
-    body: JSON.stringify({
-      business: "Test business",
-      website: "https://example.ie",
-      location: "Dublin",
-      email: "owner@example.ie",
-      privacy_consent: true
-    })
+    body: JSON.stringify({ business: "Test business", website: "https://example.ie", location: "Dublin", email: "owner@example.ie", privacy_consent: true })
   });
   const res = await worker.fetch(req, env);
   assert.equal(res.status, 201);
@@ -73,4 +72,38 @@ test("cross-origin browser requests are rejected", async () => {
   });
   const res = await worker.fetch(req, env);
   assert.equal(res.status, 403);
+});
+
+test("admin enquiry list requires a valid session", async () => {
+  const { env } = envWithDb({ SESSION_SECRET: "test-session-secret" });
+  const res = await worker.fetch(new Request("https://api.example/api/admin/enquiries"), env);
+  assert.equal(res.status, 401);
+});
+
+test("admin login issues a signed session and allows inbox access", async () => {
+  const password = "test-only-password";
+  const hash = createHash("sha256").update(password).digest("hex");
+  const { env } = envWithDb({ ADMIN_PASSWORD_HASH: hash, SESSION_SECRET: "test-session-secret" });
+  const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
+    method: "POST", headers: { "content-type": "application/json", Origin: origin },
+    body: JSON.stringify({ password })
+  }), env);
+  assert.equal(login.status, 200);
+  const { token } = await login.json();
+  assert.ok(token);
+  const inbox = await worker.fetch(new Request("https://api.example/api/admin/enquiries", {
+    headers: { Authorization: "Bearer " + token, Origin: origin }
+  }), env);
+  assert.equal(inbox.status, 200);
+  assert.equal((await inbox.json()).enquiries.length, 1);
+});
+
+test("admin status updates validate the status and require authentication", async () => {
+  const { env, calls } = envWithDb({ SESSION_SECRET: "test-session-secret" });
+  const res = await worker.fetch(new Request("https://api.example/api/admin/enquiries/7", {
+    method: "PATCH", headers: { "content-type": "application/json", Origin: origin },
+    body: JSON.stringify({ status: "contacted" })
+  }), env);
+  assert.equal(res.status, 401);
+  assert.equal(calls.length, 0);
 });
