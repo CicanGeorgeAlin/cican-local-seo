@@ -40,6 +40,7 @@ Run these with synthetic data. Do not paste passwords, tokens, database IDs or p
 | Prospect search and filters | Correct matching records returned | [ ] |
 | Prospect update with unsupported field | HTTP 400; no unintended update | [ ] |
 | Expired or invalid session | HTTP 401 | [ ] |
+| Tampered, malformed or wrong-secret bearer token | HTTP 401 | [ ] |
 | Request from an unapproved origin | Rejected | [ ] |
 
 ## 3. Browser acceptance tests
