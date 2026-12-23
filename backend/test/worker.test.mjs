@@ -247,3 +247,24 @@ test("authenticated prospect update rejects inherited property names", async () 
   }
   assert.equal(calls.length, 0);
 });
+
+
+test("prospect contact-review filter is validated and applied by the protected API", async () => {
+  const password = "test-only-password";
+  const hash = createHash("sha256").update(password).digest("hex");
+  const { env, calls } = envWithDb({ ADMIN_PASSWORD_HASH: hash, SESSION_SECRET: "test-session-secret" });
+  const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password })
+  }), env);
+  const { token } = await login.json();
+  const res = await worker.fetch(new Request("https://api.example/api/admin/prospects?contact_review_status=do_not_contact", {
+    headers: { Authorization: "Bearer " + token }
+  }), env);
+  assert.equal(res.status, 200);
+  assert.match(calls.at(-1).sql, /contact_review_status = \?/);
+  assert.equal(calls.at(-1).values.at(-1), "do_not_contact");
+  const invalid = await worker.fetch(new Request("https://api.example/api/admin/prospects?contact_review_status=maybe", {
+    headers: { Authorization: "Bearer " + token }
+  }), env);
+  assert.equal(invalid.status, 400);
+});
