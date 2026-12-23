@@ -17,6 +17,7 @@ CICAN LOCAL SEO is an independent local-business visibility and website improvem
 - [Approved visual design system](docs/DESIGN-SYSTEM.md)
 - [Backend and deployment guide](docs/BACKEND-SETUP.md)
 - [Business Finder record standard](docs/BUSINESS-FINDER-RECORD-STANDARD.md)
+- [Production acceptance checklist](docs/PRODUCTION-ACCEPTANCE-CHECKLIST.md)
 
 ## Architecture
 
@@ -35,7 +36,7 @@ CICAN LOCAL SEO is an independent local-business visibility and website improvem
 - D1 schema for enquiries and evidence-backed prospect records.
 - Automated Node.js syntax and backend tests in GitHub Actions.
 
-Backend checks are run for each commit. The PBKDF2 authentication update and corrected test fixture are committed. GitHub Actions passed both backend checks and GitHub Pages deployment for commit `45c8c277dc29ddd7825f901e433a0388a58b3398`. A passing unit-test job does not confirm a live Cloudflare deployment or end-to-end browser test.
+The PBKDF2-HMAC-SHA-256 authentication implementation and corrected test fixture passed backend checks on commit `45c8c277dc29ddd7825f901e433a0388a58b3398`. The latest production-checklist documentation commit `258eae7b844a912de9cddbf719e4b7256d88189a` also passed backend checks and GitHub Pages deployment. A passing unit-test job does not confirm a live Cloudflare deployment or end-to-end browser test.
 
 ## Principles and safeguards
 
@@ -54,10 +55,10 @@ The Worker and D1 database are **not deployed or connected to production**. The 
 
 1. Create and configure the Cloudflare Worker and D1 database, then apply `backend/schema.sql`.
 2. Configure the exact Pages origin and Worker secrets outside the repository.
-3. Add login and public endpoint rate limiting; strengthen administrator protection with Cloudflare Access/MFA and review password hashing.
+3. Configure and verify edge rate limiting for login and enquiry routes; enable Cloudflare Access/MFA where feasible.
 4. Publish a privacy notice and implement retention, access and erasure procedures.
-5. Connect and test the admin interface against the deployed API.
-6. Add permitted-source integrations and an evidence-backed audit engine.
-7. Perform browser, accessibility, security and production smoke tests.
+5. Connect and test the admin interface against the deployed API using synthetic records.
+6. Complete every mandatory item in the [production acceptance checklist](docs/PRODUCTION-ACCEPTANCE-CHECKLIST.md).
+7. Add permitted-source integrations and an evidence-backed audit engine only after the production foundation is secure.
 
 No scraping of Google Search or Google Maps is part of the current implementation. Prospect discovery must use permitted sources and preserve provenance.
