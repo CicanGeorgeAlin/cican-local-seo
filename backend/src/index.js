@@ -27,7 +27,7 @@ function clean(value, max = 180) {
   return String(value ?? "").trim().replace(/[\u0000-\u001f\u007f]/g, "").slice(0, max);
 }
 function validIsoDate(value) {
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})(?:T.+)?$/.exec(String(value || ""));
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:T.+)?$/.exec(String(value || ""));
   if (!match || !Number.isFinite(Date.parse(value))) return false;
   const date = new Date(0);
   date.setUTCHours(0, 0, 0, 0);
