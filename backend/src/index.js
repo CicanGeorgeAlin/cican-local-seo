@@ -131,7 +131,7 @@ export default {
         const audit = clean(url.searchParams.get("audit_status"), 40);
         const contact = clean(url.searchParams.get("contact_review_status"), 40);
         const clauses = [], values = [];
-        if (q) { clauses.push("(business_name LIKE ? OR category LIKE ? OR location LIKE ?)"); const term = "%" + q.replace(/[\\%_]/g, "\\$&") + "%"; values.push(term, term, term); }
+        if (q) { clauses.push("(instr(lower(business_name), lower(?)) > 0 OR instr(lower(category), lower(?)) > 0 OR instr(lower(location), lower(?)) > 0)"); values.push(q, q, q); }
         for (const [field, value, allowed] of [
           ["verification_status", verification, ["unverified", "partially_verified", "verified"]],
           ["audit_status", audit, ["not_started", "in_progress", "completed", "not_applicable"]],
