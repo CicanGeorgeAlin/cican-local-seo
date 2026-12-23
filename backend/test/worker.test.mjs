@@ -352,7 +352,7 @@ test("authenticated prospect search uses literal substring matching and returns 
   assert.equal(res.status, 200);
   assert.equal((await res.json()).prospects.length, 1);
   assert.match(calls.at(-1).sql, /instr\(lower\(business_name\), lower\(\?\)\)/);
-  assert.deepEqual(calls.at(-1).values, ["100%_", "100%_", "100%_"]);
+  assert.deepEqual(calls.at(-1).values, ["100%_", "100%_", "100%_", 50, 0]);
 });
 
 test("authenticated prospect update rejects inherited property names", async () => {
@@ -387,7 +387,7 @@ test("prospect contact-review filter is validated and applied by the protected A
   }), env);
   assert.equal(res.status, 200);
   assert.match(calls.at(-1).sql, /contact_review_status = \?/);
-  assert.equal(calls.at(-1).values.at(-1), "do_not_contact");
+  assert.equal(calls.at(-1).values.at(-3), "do_not_contact");
   const invalid = await worker.fetch(new Request("https://api.example/api/admin/prospects?contact_review_status=maybe", {
     headers: { Authorization: "Bearer " + token }
   }), env);
