@@ -353,6 +353,36 @@ test("prospect contact-review filter is validated and applied by the protected A
 });
 
 
+test("prospect creation rejects impossible calendar dates", async () => {
+  const password = "test-only-password";
+  const { env, calls } = envWithDb({ ADMIN_PASSWORD_HASH: passwordHash(password), SESSION_SECRET: "test-session-secret" });
+  const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password })
+  }), env);
+  const { token } = await login.json();
+  const res = await worker.fetch(new Request("https://api.example/api/admin/prospects", {
+    method: "POST", headers: { "content-type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify({ business_name: "Example Studio", location: "Dublin", source_url: "https://example.ie", source_type: "official_website", source_checked_at: "2026-02-31" })
+  }), env);
+  assert.equal(res.status, 400);
+  assert.equal(calls.length, 0);
+});
+
+test("prospect updates reject impossible calendar dates", async () => {
+  const password = "test-only-password";
+  const { env, calls } = envWithDb({ ADMIN_PASSWORD_HASH: passwordHash(password), SESSION_SECRET: "test-session-secret" });
+  const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password })
+  }), env);
+  const { token } = await login.json();
+  const res = await worker.fetch(new Request("https://api.example/api/admin/prospects/7", {
+    method: "PATCH", headers: { "content-type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify({ source_checked_at: "2026-02-31" })
+  }), env);
+  assert.equal(res.status, 400);
+  assert.equal(calls.length, 0);
+});
+
 test("admin login rejects legacy fast hashes and malformed PBKDF2 settings", async () => {
   for (const hash of ["00".repeat(32), "pbkdf2$1000$00112233445566778899aabbccddeeff$"+"00".repeat(32)]) {
     const { env } = envWithDb({ ADMIN_PASSWORD_HASH: hash, SESSION_SECRET: "test-session-secret" });
