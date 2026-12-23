@@ -34,6 +34,22 @@ function fromBase64Url(value) {
 async function hmacKey(secret) {
   return crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
 }
+async function verifyAdminPassword(password, encoded) {
+  try {
+    const [scheme, iterationText, saltHex, expectedHex, extra] = String(encoded || "").split("$");
+    const iterations = Number(iterationText);
+    if (scheme !== "pbkdf2" || extra !== undefined || !Number.isInteger(iterations) || iterations < 310000 || iterations > 1000000) return false;
+    if (!/^[a-f0-9]{32}$/i.test(saltHex) || !/^[a-f0-9]{64}$/i.test(expectedHex)) return false;
+    const salt = Uint8Array.from(saltHex.match(/../g), byte => parseInt(byte, 16));
+    const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+    const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations }, material, 256);
+    const actual = new Uint8Array(bits);
+    const expected = Uint8Array.from(expectedHex.match(/../g), byte => parseInt(byte, 16));
+    let difference = 0;
+    for (let i = 0; i < actual.length; i++) difference |= actual[i] ^ expected[i];
+    return difference === 0;
+  } catch { return false; }
+}
 async function issueToken(secret) {
   const payload = toBase64Url(new TextEncoder().encode(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + TOKEN_TTL_SECONDS })));
   const key = await hmacKey(secret);
@@ -111,9 +127,7 @@ export default {
       if (!env.ADMIN_PASSWORD_HASH || !env.SESSION_SECRET) return response({ error: "Admin authentication is not configured." }, 503, corsOrigin);
       const data = await readJson(request);
       if (!data || typeof data.password !== "string" || data.password.length > 200) return response({ error: "Invalid login request." }, 400, corsOrigin);
-      const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(data.password)));
-      const supplied = Array.from(digest, b => b.toString(16).padStart(2, "0")).join("");
-      if (supplied !== env.ADMIN_PASSWORD_HASH.toLowerCase()) return response({ error: "The password was not accepted." }, 401, corsOrigin);
+      if (!(await verifyAdminPassword(data.password, env.ADMIN_PASSWORD_HASH))) return response({ error: "The password was not accepted." }, 401, corsOrigin);
       return response({ ok: true, token: await issueToken(env.SESSION_SECRET), expires_in: TOKEN_TTL_SECONDS }, 200, corsOrigin);
     }
 
