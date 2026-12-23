@@ -4,28 +4,30 @@
 
 CICAN LOCAL SEO is an independent local-business visibility and website improvement initiative founded by **CICAN GEORGE ALIN**.
 
-The platform is being developed around three practical engines:
+## Product direction
+
 1. Business discovery using permitted sources.
 2. Evidence-based local visibility and website audits.
 3. Visual website proposals and personalised, human-reviewed outreach.
+4. A private workspace to manage enquiries and later customer workflows.
 
 ## Project documents
 
 - [Business and product strategy](docs/STRATEGY.md)
 - [Approved visual design system](docs/DESIGN-SYSTEM.md)
-- [Backend architecture and deployment](docs/BACKEND-SETUP.md)
+- [Backend and deployment guide](docs/BACKEND-SETUP.md)
 
 ## Architecture
 
 - Public marketing website: GitHub Pages.
-- Private enquiry API: Cloudflare Worker.
+- Private API: Cloudflare Worker.
 - Enquiry storage: Cloudflare D1.
-- Backend source: `backend/src/index.js`.
-- Database schema: `backend/schema.sql`.
+- Protected admin interface: `/admin/`.
+- API source: `backend/src/index.js`.
 
-The backend source and deployment configuration are committed, but the Worker and database have **not** been deployed or connected to production. The website keeps an email-draft fallback until the Worker URL is configured.
+The Worker and D1 database are **not deployed or connected to production yet**. The admin interface and protected API routes are prepared in source, but remain unavailable until the Worker URL and Cloudflare secrets are configured.
 
-## Important principles
+## Principles
 
 - Findings must be evidence-based and dated.
 - Never promise Google rankings or invent performance metrics.
@@ -38,4 +40,6 @@ The backend source and deployment configuration are committed, but the Worker an
 
 ## Current development stage
 
-Stage 3 — backend foundation created: enquiry API, D1 schema, Cloudflare deployment configuration and setup documentation. Production deployment, database provisioning, privacy notice, rate limiting, authenticated administration, business discovery, live audits and preview generation remain outstanding.
+Stage 4 — private administration foundation: admin interface, signed expiring sessions, protected enquiry list and status-update endpoints, and expanded automated tests. The latest GitHub Actions run has completed the Worker syntax check and backend test step successfully; the full run and latest Pages deployment are still finishing.
+
+Remaining: production Worker/D1 setup, rate limiting and stronger administrator protection, privacy notice and retention workflow, real-world enquiry integration test, business discovery, live audits, proposal generation, outreach workflow and launch.
