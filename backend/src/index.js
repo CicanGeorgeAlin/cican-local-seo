@@ -8,6 +8,11 @@ const TOKEN_TTL_SECONDS = 8 * 60 * 60;
 function response(body, status = 200, origin = "", extra = {}) {
   const headers = new Headers(JSON_HEADERS);
   headers.set("cache-control", "no-store");
+  headers.set("x-content-type-options", "nosniff");
+  headers.set("x-frame-options", "DENY");
+  headers.set("referrer-policy", "no-referrer");
+  headers.set("permissions-policy", "camera=(), microphone=(), geolocation=()");
+  headers.set("content-security-policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
   if (origin) {
     headers.set("access-control-allow-origin", origin);
     headers.set("access-control-allow-credentials", "true");
@@ -121,7 +126,12 @@ export default {
         "access-control-allow-credentials": "true",
         "access-control-allow-methods": "GET, POST, PATCH, OPTIONS",
         "access-control-allow-headers": "Content-Type, Authorization",
-        "access-control-max-age": "86400", "vary": "Origin"
+        "access-control-max-age": "86400", "vary": "Origin",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "referrer-policy": "no-referrer",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
       }});
     }
     if (url.pathname === "/api/health" && request.method === "GET") {
