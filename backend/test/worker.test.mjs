@@ -489,3 +489,31 @@ test("API routes fail closed when database storage is not configured", async () 
   assert.equal(res.status, 503);
   assert.match((await res.json()).error, /Storage is not configured/);
 });
+
+test("admin sessions reject tampered, malformed and wrong-secret bearer tokens", async () => {
+  const password = "test-only-password";
+  const { env } = envWithDb({ ADMIN_PASSWORD_HASH: passwordHash(password), SESSION_SECRET: "test-session-secret" });
+  const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ password })
+  }), env);
+  assert.equal(login.status, 200);
+  const { token } = await login.json();
+  const [payload, signature] = token.split(".");
+  const tamperedSignature = (signature[0] === "A" ? "B" : "A") + signature.slice(1);
+  const tamperedPayload = (payload[0] === "A" ? "B" : "A") + payload.slice(1);
+  const wrongSecretEnv = { ...env, SESSION_SECRET: "a-different-secret" };
+  for (const [testEnv, candidate] of [
+    [env, tamperedPayload + "." + signature],
+    [env, payload + "." + tamperedSignature],
+    [env, "not-a-token"],
+    [env, payload + "." + signature + ".extra"],
+    [wrongSecretEnv, token]
+  ]) {
+    const res = await worker.fetch(new Request("https://api.example/api/admin/enquiries", {
+      headers: { Authorization: "Bearer " + candidate }
+    }), testEnv);
+    assert.equal(res.status, 401);
+  }
+});
