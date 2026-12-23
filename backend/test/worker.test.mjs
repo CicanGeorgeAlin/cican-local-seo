@@ -115,6 +115,34 @@ test("admin status updates validate the status and require authentication", asyn
 });
 
 
+test("enquiry enforces body size even without a Content-Length header", async () => {
+  const { env, calls } = envWithDb();
+  const oversized = JSON.stringify({
+    business: "Test business",
+    website: "",
+    location: "Dublin",
+    email: "owner@example.ie",
+    privacy_consent: true,
+    extra: "x".repeat(12000)
+  });
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(oversized));
+      controller.close();
+    }
+  });
+  const req = new Request("https://api.example/api/enquiries", {
+    method: "POST",
+    headers: { "content-type": "application/json", Origin: origin },
+    body,
+    duplex: "half"
+  });
+  assert.equal(req.headers.has("content-length"), false);
+  const res = await worker.fetch(req, env);
+  assert.equal(res.status, 413);
+  assert.equal(calls.length, 0);
+});
+
 test("enquiry rejects non-web URL schemes", async () => {
   const { env, calls } = envWithDb();
   const req = new Request("https://api.example/api/enquiries", {
