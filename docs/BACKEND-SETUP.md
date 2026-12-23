@@ -6,7 +6,7 @@
 - Private API: Cloudflare Worker.
 - Enquiry storage: Cloudflare D1 (SQLite).
 - Public API routes: `GET /api/health`, `POST /api/enquiries`.
-- Protected admin routes: `POST /api/admin/login`, `GET /api/admin/enquiries`, `PATCH /api/admin/enquiries/:id`, `GET/POST /api/admin/prospects`, and `PATCH /api/admin/prospects/:id`.
+- Protected admin routes: `POST /api/admin/login`, `GET /api/admin/enquiries` — returns 50 records by default; supports `limit` (1–100) and `offset` (0–1,000,000), and returns total/has-more metadata. (paged), `PATCH /api/admin/enquiries/:id`, `GET/POST /api/admin/prospects`, and `PATCH /api/admin/prospects/:id`.
 - Browser requests are restricted to the exact `ALLOWED_ORIGIN` value.
 
 The Worker source and admin interface are committed, but the Worker and database are **not deployed**. The admin interface is a static shell until the API URL and authentication secrets are configured.
@@ -47,7 +47,7 @@ Do not launch until each item has been completed and verified in the Cloudflare 
 
 After applying the current `backend/schema.sql` migration, an authenticated admin session can use:
 
-- `GET /api/admin/prospects` — returns up to 200 records, newest updated first. Optional query parameters: `q`, `verification_status`, `audit_status`, `contact_review_status`.
+- `GET /api/admin/prospects` — returns 50 records by default, newest updated first. Optional pagination parameters: `limit` (1–100) and `offset` (0–1,000,000); response includes `pagination.total`, `limit`, `offset` and `has_more`. Optional filters: `q`, `verification_status`, `audit_status`, `contact_review_status`.
 - `POST /api/admin/prospects` — creates a prospect with business name, location, source URL, source type and source-checked date required. Optional fields include category, website, public business email/phone, evidence notes, verification, confidence, audit and contact-review states.
 - `PATCH /api/admin/prospects/:id` — updates supplied allow-listed fields only. URLs must use HTTP or HTTPS; enumerated states are validated.
 
