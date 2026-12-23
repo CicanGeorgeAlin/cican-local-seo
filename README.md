@@ -16,12 +16,13 @@ CICAN LOCAL SEO is an independent local-business visibility and website improvem
 - [Business and product strategy](docs/STRATEGY.md)
 - [Approved visual design system](docs/DESIGN-SYSTEM.md)
 - [Backend and deployment guide](docs/BACKEND-SETUP.md)
+- [Business Finder record standard](docs/BUSINESS-FINDER-RECORD-STANDARD.md)
 
 ## Architecture
 
 - Public marketing website: GitHub Pages.
 - Private API: Cloudflare Worker.
-- Enquiry storage: Cloudflare D1.
+- Enquiry and prospect storage: Cloudflare D1.
 - Protected admin interface: `/admin/`.
 - API source: `backend/src/index.js`.
 
@@ -40,6 +41,8 @@ The Worker and D1 database are **not deployed or connected to production yet**. 
 
 ## Current development stage
 
-Stage 4 — private administration foundation: admin interface, signed expiring sessions, protected enquiry list and status-update endpoints, and expanded automated tests. The latest GitHub Actions run has completed the Worker syntax check and backend test step successfully; the full run and latest Pages deployment are still finishing.
+Stage 5 — Business Finder data foundation: a constrained D1 prospect record model now requires source provenance, source check date, verification state, confidence, audit state and a separate contact-review state. This is storage groundwork only; the live prospect interface, CRUD API, data-provider integration and audit engine are not yet implemented.
 
-Remaining: production Worker/D1 setup, rate limiting and stronger administrator protection, privacy notice and retention workflow, real-world enquiry integration test, business discovery, live audits, proposal generation, outreach workflow and launch.
+The latest backend checks passed for the preceding backend change. GitHub Pages deployment for the latest prior commit was still running when last checked.
+
+Remaining: deploy Worker/D1, add login rate limiting and stronger administrator protection, publish privacy notice and retention workflow, implement protected prospect CRUD and UI, verify permitted-source integrations, build evidence-backed audits, proposal generation, outreach review workflow and launch.
