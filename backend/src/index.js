@@ -125,6 +125,70 @@ export default {
           return response({ ok: true, enquiries: result.results || [] }, 200, corsOrigin);
         } catch { return response({ error: "Could not load enquiries." }, 500, corsOrigin); }
       }
+      if (url.pathname === "/api/admin/prospects" && request.method === "GET") {
+        const q = clean(url.searchParams.get("q"), 100);
+        const verification = clean(url.searchParams.get("verification_status"), 40);
+        const audit = clean(url.searchParams.get("audit_status"), 40);
+        const contact = clean(url.searchParams.get("contact_review_status"), 40);
+        const clauses = [], values = [];
+        if (q) { clauses.push("(business_name LIKE ? OR category LIKE ? OR location LIKE ?)"); const term = "%" + q.replace(/[\\%_]/g, "\\$&") + "%"; values.push(term, term, term); }
+        for (const [field, value, allowed] of [
+          ["verification_status", verification, ["unverified", "partially_verified", "verified"]],
+          ["audit_status", audit, ["not_started", "in_progress", "completed", "not_applicable"]],
+          ["contact_review_status", contact, ["not_reviewed", "eligible_for_human_review", "do_not_contact", "objection_recorded"]]
+        ]) if (value) { if (!allowed.includes(value)) return response({ error: "Invalid " + field + "." }, 400, corsOrigin); clauses.push(field + " = ?"); values.push(value); }
+        try {
+          const where = clauses.length ? " WHERE " + clauses.join(" AND ") : "";
+          const result = await env.DB.prepare("SELECT id, business_name, category, location, website, public_business_email, public_business_phone, source_url, source_type, source_checked_at, verification_status, confidence, evidence_notes, audit_status, contact_review_status, created_at, updated_at FROM prospects" + where + " ORDER BY updated_at DESC LIMIT 200").bind(...values).all();
+          return response({ ok: true, prospects: result.results || [] }, 200, corsOrigin);
+        } catch { return response({ error: "Could not load prospects. Confirm the prospects table migration has been applied." }, 500, corsOrigin); }
+      }
+      if (url.pathname === "/api/admin/prospects" && request.method === "POST") {
+        const data = await readJson(request);
+        if (!data || typeof data !== "object" || Array.isArray(data)) return response({ error: "Invalid JSON request." }, 400, corsOrigin);
+        const fields = {
+          business_name: clean(data.business_name,160), category: clean(data.category,100), location: clean(data.location,160),
+          website: clean(data.website,1000), public_business_email: clean(data.public_business_email,254).toLowerCase(),
+          public_business_phone: clean(data.public_business_phone,60), source_url: clean(data.source_url,1000),
+          source_type: clean(data.source_type,40), source_checked_at: clean(data.source_checked_at,40),
+          verification_status: clean(data.verification_status || "unverified",40), confidence: clean(data.confidence || "low",20),
+          evidence_notes: clean(data.evidence_notes,4000), audit_status: clean(data.audit_status || "not_started",40),
+          contact_review_status: clean(data.contact_review_status || "not_reviewed",40)
+        };
+        if (!fields.business_name || !fields.location || !fields.source_url || !fields.source_checked_at) return response({ error: "Business name, location, source URL and source checked date are required." },400,corsOrigin);
+        const enums = {source_type:["official_website","official_register","licensed_provider","manual_field_check","other_permitted_source"],verification_status:["unverified","partially_verified","verified"],confidence:["low","medium","high"],audit_status:["not_started","in_progress","completed","not_applicable"],contact_review_status:["not_reviewed","eligible_for_human_review","do_not_contact","objection_recorded"]};
+        for (const [key,allowed] of Object.entries(enums)) if (!allowed.includes(fields[key])) return response({error:"Invalid "+key+"."},400,corsOrigin);
+        if (!/^\\d{4}-\\d{2}-\\d{2}(?:T.*)?$/.test(fields.source_checked_at) || !Number.isFinite(Date.parse(fields.source_checked_at))) return response({error:"Source checked date must be a valid ISO date or timestamp."},400,corsOrigin);
+        if (fields.public_business_email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(fields.public_business_email)) return response({error:"Invalid public business email."},400,corsOrigin);
+        for (const key of ["website","source_url"]) if (fields[key]) { try {const u=new URL(fields[key]);if(!["http:","https:"].includes(u.protocol))throw Error();}catch{return response({error:"Website and source URL must use http or https."},400,corsOrigin);} }
+        const now=new Date().toISOString();
+        try {
+          const r=await env.DB.prepare("INSERT INTO prospects (business_name,category,location,website,public_business_email,public_business_phone,source_url,source_type,source_checked_at,verification_status,confidence,evidence_notes,audit_status,contact_review_status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(fields.business_name,fields.category||null,fields.location,fields.website||null,fields.public_business_email||null,fields.public_business_phone||null,fields.source_url,fields.source_type,fields.source_checked_at,fields.verification_status,fields.confidence,fields.evidence_notes,fields.audit_status,fields.contact_review_status,now,now).run();
+          return response({ok:true,id:Number(r.meta?.last_row_id||0)},201,corsOrigin);
+        } catch {return response({error:"Could not save prospect. Confirm the prospects table migration has been applied."},500,corsOrigin);}
+      }
+      const prospectMatch=url.pathname.match(/^\\/api\\/admin\\/prospects\\/(\\d+)$/);
+      if (prospectMatch && request.method === "PATCH") {
+        const data=await readJson(request);
+        if(!data||typeof data!=="object"||Array.isArray(data))return response({error:"Invalid JSON request."},400,corsOrigin);
+        const enums={source_type:["official_website","official_register","licensed_provider","manual_field_check","other_permitted_source"],verification_status:["unverified","partially_verified","verified"],confidence:["low","medium","high"],audit_status:["not_started","in_progress","completed","not_applicable"],contact_review_status:["not_reviewed","eligible_for_human_review","do_not_contact","objection_recorded"]};
+        const limits={business_name:160,category:100,location:160,website:1000,public_business_email:254,public_business_phone:60,source_url:1000,source_checked_at:40,evidence_notes:4000};
+        const nullable=["category","website","public_business_email","public_business_phone"];
+        const updates=[],values=[];
+        for(const [key,value] of Object.entries(data)){
+          if(!(key in limits)&&!(key in enums))return response({error:"Field cannot be updated: "+key},400,corsOrigin);
+          const v=nullable.includes(key)&&value===null?null:clean(value,limits[key]||100);
+          if(enums[key]&&!enums[key].includes(v))return response({error:"Invalid "+key+"."},400,corsOrigin);
+          if(["business_name","location","source_url","source_type","source_checked_at"].includes(key)&&!v)return response({error:key+" cannot be empty."},400,corsOrigin);
+          if(["website","source_url"].includes(key)&&v){try{const u=new URL(v);if(!["http:","https:"].includes(u.protocol))throw Error();}catch{return response({error:"Website and source URL must use http or https."},400,corsOrigin);}}
+          if(key==="public_business_email"&&v&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(v))return response({error:"Invalid public business email."},400,corsOrigin);
+          if(key==="source_checked_at"&&(!Number.isFinite(Date.parse(v))||!/^\\d{4}-\\d{2}-\\d{2}/.test(v)))return response({error:"Invalid source checked date."},400,corsOrigin);
+          updates.push(key+" = ?");values.push(v);
+        }
+        if(!updates.length)return response({error:"No prospect fields supplied."},400,corsOrigin);
+        updates.push("updated_at = ?");values.push(new Date().toISOString(),Number(prospectMatch[1]));
+        try{const r=await env.DB.prepare("UPDATE prospects SET "+updates.join(", ")+" WHERE id = ?").bind(...values).run();if(!r.meta?.changes)return response({error:"Prospect not found."},404,corsOrigin);return response({ok:true,id:Number(prospectMatch[1])},200,corsOrigin);}catch{return response({error:"Could not update prospect."},500,corsOrigin);}
+      }
       const match = url.pathname.match(/^\/api\/admin\/enquiries\/(\d+)$/);
       if (match && request.method === "PATCH") {
         const id = Number(match[1]);
