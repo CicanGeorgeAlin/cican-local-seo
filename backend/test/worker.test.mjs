@@ -450,3 +450,42 @@ test("JSON request parsing accepts application/json parameters but rejects looka
   assert.equal(invalid.status, 400);
   assert.equal(calls.length, 1);
 });
+
+
+test("database failures return generic errors without exposing storage details", async () => {
+  const env = {
+    ALLOWED_ORIGIN: origin,
+    SESSION_SECRET: "test-session-secret",
+    ADMIN_PASSWORD_HASH: passwordHash("test-only-password"),
+    DB: { prepare() { throw new Error("INTERNAL_SQL_SECRET database diagnostic"); } }
+  };
+  const enquiry = await worker.fetch(new Request("https://api.example/api/enquiries", {
+    method: "POST",
+    headers: { "content-type": "application/json", Origin: origin },
+    body: JSON.stringify({ business: "Test business", location: "Dublin", email: "owner@example.ie", privacy_consent: true })
+  }), env);
+  assert.equal(enquiry.status, 500);
+  assert.doesNotMatch(await enquiry.text(), /INTERNAL_SQL_SECRET|diagnostic/);
+  const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ password: "test-only-password" })
+  }), env);
+  const { token } = await login.json();
+  const prospects = await worker.fetch(new Request("https://api.example/api/admin/prospects", {
+    headers: { Authorization: "Bearer " + token, Origin: origin }
+  }), env);
+  assert.equal(prospects.status, 500);
+  assert.doesNotMatch(await prospects.text(), /INTERNAL_SQL_SECRET|diagnostic/);
+});
+
+test("API routes fail closed when database storage is not configured", async () => {
+  const env = { ALLOWED_ORIGIN: origin };
+  const res = await worker.fetch(new Request("https://api.example/api/enquiries", {
+    method: "POST",
+    headers: { "content-type": "application/json", Origin: origin },
+    body: JSON.stringify({ business: "Test business", location: "Dublin", email: "owner@example.ie", privacy_consent: true })
+  }), env);
+  assert.equal(res.status, 503);
+  assert.match((await res.json()).error, /Storage is not configured/);
+});
