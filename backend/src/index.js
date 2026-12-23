@@ -176,7 +176,7 @@ export default {
         const nullable=["category","website","public_business_email","public_business_phone"];
         const updates=[],values=[];
         for(const [key,value] of Object.entries(data)){
-          if(!(key in limits)&&!(key in enums))return response({error:"Field cannot be updated: "+key},400,corsOrigin);
+          if(!Object.hasOwn(limits,key)&&!Object.hasOwn(enums,key))return response({error:"Field cannot be updated: "+key},400,corsOrigin);
           const v=nullable.includes(key)&&value===null?null:clean(value,limits[key]||100);
           if(enums[key]&&!enums[key].includes(v))return response({error:"Invalid "+key+"."},400,corsOrigin);
           if(["business_name","location","source_url","source_type","source_checked_at"].includes(key)&&!v)return response({error:key+" cannot be empty."},400,corsOrigin);
