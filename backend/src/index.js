@@ -185,8 +185,12 @@ export default {
       if (!env.SESSION_SECRET || !(await authorised(request, env))) return response({ error: "Authentication required." }, 401, corsOrigin);
       if (url.pathname === "/api/admin/enquiries" && request.method === "GET") {
         try {
-          const result = await env.DB.prepare("SELECT id, business, website, location, email, status, created_at FROM enquiries ORDER BY created_at DESC LIMIT 200").all();
-          return response({ ok: true, enquiries: result.results || [] }, 200, corsOrigin);
+          const limit = Math.min(100, Math.max(1, Number.parseInt(url.searchParams.get("limit") || "50", 10) || 50));
+          const offset = Math.min(1000000, Math.max(0, Number.parseInt(url.searchParams.get("offset") || "0", 10) || 0));
+          const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM enquiries").first();
+          const result = await env.DB.prepare("SELECT id, business, website, location, email, status, created_at FROM enquiries ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?").bind(limit, offset).all();
+          const total = Number(count?.total || 0);
+          return response({ ok: true, enquiries: result.results || [], pagination: { total, limit, offset, has_more: offset + (result.results || []).length < total } }, 200, corsOrigin);
         } catch { return response({ error: "Could not load enquiries." }, 500, corsOrigin); }
       }
       if (url.pathname === "/api/admin/prospects" && request.method === "GET") {
@@ -203,8 +207,12 @@ export default {
         ]) if (value) { if (!allowed.includes(value)) return response({ error: "Invalid " + field + "." }, 400, corsOrigin); clauses.push(field + " = ?"); values.push(value); }
         try {
           const where = clauses.length ? " WHERE " + clauses.join(" AND ") : "";
-          const result = await env.DB.prepare("SELECT id, business_name, category, location, website, public_business_email, public_business_phone, source_url, source_type, source_checked_at, verification_status, confidence, evidence_notes, audit_status, contact_review_status, created_at, updated_at FROM prospects" + where + " ORDER BY updated_at DESC LIMIT 200").bind(...values).all();
-          return response({ ok: true, prospects: result.results || [] }, 200, corsOrigin);
+          const limit = Math.min(100, Math.max(1, Number.parseInt(url.searchParams.get("limit") || "50", 10) || 50));
+          const offset = Math.min(1000000, Math.max(0, Number.parseInt(url.searchParams.get("offset") || "0", 10) || 0));
+          const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM prospects" + where).bind(...values).first();
+          const result = await env.DB.prepare("SELECT id, business_name, category, location, website, public_business_email, public_business_phone, source_url, source_type, source_checked_at, verification_status, confidence, evidence_notes, audit_status, contact_review_status, created_at, updated_at FROM prospects" + where + " ORDER BY updated_at DESC, id DESC LIMIT ? OFFSET ?").bind(...values, limit, offset).all();
+          const total = Number(count?.total || 0);
+          return response({ ok: true, prospects: result.results || [], pagination: { total, limit, offset, has_more: offset + (result.results || []).length < total } }, 200, corsOrigin);
         } catch { return response({ error: "Could not load prospects. Confirm the prospects table migration has been applied." }, 500, corsOrigin); }
       }
       if (url.pathname === "/api/admin/prospects" && request.method === "POST") {
