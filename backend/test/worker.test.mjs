@@ -311,6 +311,31 @@ test("authenticated admin can create an evidence-backed prospect", async () => {
   assert.match(calls.at(-1).sql, /INSERT INTO prospects/);
 });
 
+test("audit findings require an existing prospect and preserve evidence provenance", async () => {
+  const password = "test-only-password";
+  const { env, calls } = envWithDb({ ADMIN_PASSWORD_HASH: passwordHash(password), SESSION_SECRET: "test-session-secret" });
+  const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password })
+  }), env);
+  const { token } = await login.json();
+  const missing = await worker.fetch(new Request("https://api.example/api/admin/prospects/99/findings", {
+    headers: { Authorization: "Bearer " + token }
+  }), env);
+  assert.equal(missing.status, 404);
+  const created = await worker.fetch(new Request("https://api.example/api/admin/prospects/7/findings", {
+    method: "POST", headers: { "content-type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify({ category: "Website", finding_status: "verified_issue", summary: "Contact page returns an error", evidence_notes: "Observed on the business website.", source_url: "https://example.ie/contact", checked_at: "2026-12-23" })
+  }), env);
+  assert.equal(created.status, 201);
+  assert.match(calls.at(-1).sql, /INSERT INTO audit_findings/);
+  assert.equal(calls.at(-1).values[0], 7);
+  const invalid = await worker.fetch(new Request("https://api.example/api/admin/prospects/7/findings", {
+    method: "POST", headers: { "content-type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify({ category: "Website", finding_status: "verified_issue", summary: "Invalid date", checked_at: "2026-02-31" })
+  }), env);
+  assert.equal(invalid.status, 400);
+});
+
 test("prospect creation rejects unsafe source URLs and invalid source types", async () => {
   const password = "test-only-password";
   const hash = passwordHash(password);
