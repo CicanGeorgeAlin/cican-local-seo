@@ -6,7 +6,7 @@
 - Private API: Cloudflare Worker.
 - Enquiry storage: Cloudflare D1 (SQLite).
 - Public API routes: `GET /api/health`, `POST /api/enquiries`.
-- Protected admin routes: `POST /api/admin/login`, `GET /api/admin/enquiries`, `PATCH /api/admin/enquiries/:id`.
+- Protected admin routes: `POST /api/admin/login`, `GET /api/admin/enquiries`, `PATCH /api/admin/enquiries/:id`, `GET/POST /api/admin/prospects`, and `PATCH /api/admin/prospects/:id`.
 - Browser requests are restricted to the exact `ALLOWED_ORIGIN` value.
 
 The Worker source and admin interface are committed, but the Worker and database are **not deployed**. The admin interface is a static shell until the API URL and authentication secrets are configured.
@@ -29,7 +29,7 @@ The Worker source and admin interface are committed, but the Worker and database
 
 The admin session is signed, expires after eight hours and is held in browser memory only. Enquiry status `archived` is an organisational label, not erasure of the underlying personal data; honour deletion requests through a separately documented, verified retention/erasure process. Password and signing secret must never be committed to Git or placed in frontend JavaScript. The dashboard path is not a security boundary; API authentication is.
 
-## Privacy and security
+## Prospect register API (protected)\n\nAfter applying the current `backend/schema.sql` migration, an authenticated admin session can use:\n\n- `GET /api/admin/prospects` — returns up to 200 records, newest updated first. Optional query parameters: `q`, `verification_status`, `audit_status`, `contact_review_status`.\n- `POST /api/admin/prospects` — creates a prospect with business name, location, source URL, source type and source-checked date required. Optional fields include category, website, public business email/phone, evidence notes, verification, confidence, audit and contact-review states.\n- `PATCH /api/admin/prospects/:id` — updates supplied allow-listed fields only. URLs must use HTTP or HTTPS; enumerated states are validated.\n\nAll prospect routes require the same signed bearer session as the enquiry inbox. The API does not discover or scrape businesses, verify facts independently, decide whether outreach is lawful, or send messages. `eligible_for_human_review` is only an internal review label, never proof of consent or legal permission. The current static admin screen does not yet expose these prospect endpoints; a dedicated interface is a separate next stage.\n\n## Privacy and security
 
 The endpoint stores business name, optional website, town/area, email, privacy acknowledgement and timestamp. It does not collect marketing consent. An enquiry is a request for a response, not permission for unrelated marketing.
 
