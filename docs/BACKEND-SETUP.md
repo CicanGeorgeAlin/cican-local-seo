@@ -43,7 +43,11 @@ Before enabling the public form or admin workspace:
 
 Do not launch until each item has been completed and verified in the Cloudflare account. The repository currently contains no deployed Worker URL, D1 database ID or configured edge security rules.
 
-## Enquiry inbox API (protected)\n\n`GET /api/admin/enquiries` returns 50 records by default, newest first. It accepts `limit` (1–100) and `offset` (0–1,000,000) and returns `pagination.total`, `limit`, `offset` and `has_more`.\n\n## Prospect register API (protected)
+## Enquiry inbox API (protected)
+
+`GET /api/admin/enquiries` returns 50 records by default, newest first. It accepts `limit` (1–100) and `offset` (0–1,000,000) and returns `pagination.total`, `limit`, `offset` and `has_more`.
+
+## Prospect register API (protected)
 
 After applying the current `backend/schema.sql` migration, an authenticated admin session can use:
 
@@ -62,7 +66,7 @@ Before accepting real customer data, publish a privacy notice explaining control
 ## Current limitations
 
 - Worker and D1 remain undeployed; no production API is connected.
-- Admin dashboard supports enquiry review/status only; it is not a full CRM.
+- Admin dashboard supports paginated enquiry review and a manually maintained prospect register; it is not a full CRM.
 - No email notification or automatic sending.
 - Archiving an enquiry does not delete its database record.
 - No business discovery provider, live audit provider or payment processing.
