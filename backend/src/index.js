@@ -167,7 +167,7 @@ export default {
           return response({ok:true,id:Number(r.meta?.last_row_id||0)},201,corsOrigin);
         } catch {return response({error:"Could not save prospect. Confirm the prospects table migration has been applied."},500,corsOrigin);}
       }
-      const prospectMatch=url.pathname.match(/^\\/api\\/admin\\/prospects\\/(\\d+)$/);
+      const prospectMatch=url.pathname.match(/^\/api\/admin\/prospects\/(\d+)$/);
       if (prospectMatch && request.method === "PATCH") {
         const data=await readJson(request);
         if(!data||typeof data!=="object"||Array.isArray(data))return response({error:"Invalid JSON request."},400,corsOrigin);
