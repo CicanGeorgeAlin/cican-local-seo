@@ -4,6 +4,6 @@
   "type": "module",
   "scripts": {
     "test": "node --test backend/test/*.test.mjs",
-    "check": "node --check backend/src/index.js"
+    "check": "node --check backend/src/index.js && node --check admin/admin.js && node --check assets/js/main.js"
   }
 }
