@@ -1,5 +1,15 @@
 # CICAN LOCAL SEO — Backend setup
 
+## Audit findings API
+
+Authenticated admin endpoints:
+- `GET /api/admin/prospects/:id/findings` — list findings for one prospect.
+- `POST /api/admin/prospects/:id/findings` — create a finding with category, finding status, summary, evidence notes, optional HTTP(S) source URL and strict ISO checked date.
+- Finding statuses: `verified_issue`, `possible_opportunity`, `not_checked`, `not_applicable`.
+- A finding must belong to an existing prospect. The endpoint records supplied evidence; it does not independently verify claims.
+
+Apply the updated `backend/schema.sql` to create the `audit_findings` table before using these endpoints. The schema includes a foreign key to prospects and an index for prospect-level retrieval.
+
 ## Architecture
 
 - Public website: GitHub Pages (static files only).
