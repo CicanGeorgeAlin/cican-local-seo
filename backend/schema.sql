@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS enquiries (
   location TEXT NOT NULL CHECK(length(location) <= 120),
   email TEXT NOT NULL CHECK(length(email) <= 254),
   privacy_acknowledged INTEGER NOT NULL DEFAULT 0 CHECK(privacy_acknowledged = 1),
-  status TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new', 'reviewed', 'contacted', 'closed', 'deleted')),
+  status TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new', 'reviewed', 'contacted', 'closed', 'archived')),
   created_at TEXT NOT NULL
 );
 
