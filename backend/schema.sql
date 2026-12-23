@@ -42,3 +42,19 @@ CREATE INDEX IF NOT EXISTS idx_prospects_category ON prospects(category);
 CREATE INDEX IF NOT EXISTS idx_prospects_verification ON prospects(verification_status);
 CREATE INDEX IF NOT EXISTS idx_prospects_audit_status ON prospects(audit_status);
 CREATE INDEX IF NOT EXISTS idx_prospects_contact_review ON prospects(contact_review_status);
+
+
+-- Individual audit findings retain their own evidence and check date.
+CREATE TABLE IF NOT EXISTS audit_findings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  prospect_id INTEGER NOT NULL REFERENCES prospects(id) ON DELETE CASCADE,
+  category TEXT NOT NULL CHECK(length(category) BETWEEN 1 AND 80),
+  finding_status TEXT NOT NULL CHECK(finding_status IN ('verified_issue', 'possible_opportunity', 'not_checked', 'not_applicable')),
+  summary TEXT NOT NULL CHECK(length(summary) BETWEEN 1 AND 240),
+  evidence_notes TEXT NOT NULL DEFAULT '' CHECK(length(evidence_notes) <= 3000),
+  source_url TEXT CHECK(source_url IS NULL OR length(source_url) <= 1000),
+  checked_at TEXT NOT NULL CHECK(length(checked_at) BETWEEN 10 AND 40),
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_audit_findings_prospect ON audit_findings(prospect_id, updated_at, id);
