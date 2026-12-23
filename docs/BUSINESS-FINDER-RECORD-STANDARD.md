@@ -71,4 +71,4 @@ This is an illustrative format, not a real prospect record.
 
 ## Current implementation boundary
 
-This schema creates storage fields and database constraints only. It does not yet provide prospect CRUD endpoints, a live provider integration, a Google ranking checker, an audit engine or an outreach permission engine. Those must be implemented and tested separately before the Finder is described as operational.
+The protected API now supports listing and creating individual audit findings at `/api/admin/prospects/:id/findings`. Each finding is tied to a prospect and stores a category, controlled finding status, concise summary, evidence notes, optional HTTP(S) source URL and checked date. The endpoint does not independently verify the source or decide whether a business should be contacted. Provider discovery, automated Google ranking checks, automated site crawling and an outreach-permission engine are not implemented.
