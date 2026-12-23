@@ -6,7 +6,7 @@ import { pbkdf2Sync } from "node:crypto";
 function passwordHash(password) {
   const salt = "00112233445566778899aabbccddeeff";
   const hash = pbkdf2Sync(password, Buffer.from(salt, "hex"), 310000, 32, "sha256").toString("hex");
-  return `pbkdf2$310000${salt}${hash}`;
+  return `pbkdf2$310000$${salt}$${hash}`;
 }
 
 const origin = "https://cicangeorgealin.github.io";
