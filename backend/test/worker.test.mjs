@@ -120,6 +120,25 @@ test("admin login issues a signed session and allows inbox access", async () => 
   assert.equal((await inbox.json()).enquiries.length, 1);
 });
 
+test("admin login enforces body size without Content-Length", async () => {
+  const { env } = envWithDb({ ADMIN_PASSWORD_HASH: passwordHash("test-only-password"), SESSION_SECRET: "test-session-secret" });
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(JSON.stringify({ password: "x".repeat(3000) })));
+      controller.close();
+    }
+  });
+  const req = new Request("https://api.example/api/admin/login", {
+    method: "POST",
+    headers: { "content-type": "application/json", Origin: origin },
+    body,
+    duplex: "half"
+  });
+  assert.equal(req.headers.has("content-length"), false);
+  const res = await worker.fetch(req, env);
+  assert.equal(res.status, 413);
+});
+
 test("admin status updates validate the status and require authentication", async () => {
   const { env, calls } = envWithDb({ SESSION_SECRET: "test-session-secret" });
   const res = await worker.fetch(new Request("https://api.example/api/admin/enquiries/7", {
