@@ -38,6 +38,7 @@ Run these with synthetic data. Do not paste passwords, tokens, database IDs or p
 | Admin inbox with valid token | HTTP 200 and synthetic enquiry visible | [ ] |
 | Enquiry pagination | Page boundaries, total count and older records are correct | [ ] |
 | Prospect pagination with active filters | Page boundaries and filtered total remain correct | [ ] |
+| Zero, negative or malformed pagination parameters | Safe default page size and offset are applied | [ ] |
 | Update enquiry status | HTTP 200 and status persists | [ ] |
 | Create prospect with valid source evidence | HTTP 201 and record persists | [ ] |
 | Prospect search and filters | Correct matching records returned | [ ] |
