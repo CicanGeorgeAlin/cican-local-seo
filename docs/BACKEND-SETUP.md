@@ -27,7 +27,7 @@ The Worker source and admin interface are committed, but the Worker and database
 11. Add the deployed Worker URL to the `meta[name="cican-api-base"]` content value in both `index.html` and `admin/index.html`.
 12. Test the health route, a test enquiry, admin login, inbox loading and status updates before using real customer information.
 
-The admin session is signed, expires after eight hours and is held in browser memory only. Password and signing secret must never be committed to Git or placed in frontend JavaScript. The dashboard path is not a security boundary; API authentication is.
+The admin session is signed, expires after eight hours and is held in browser memory only. Enquiry status `archived` is an organisational label, not erasure of the underlying personal data; honour deletion requests through a separately documented, verified retention/erasure process. Password and signing secret must never be committed to Git or placed in frontend JavaScript. The dashboard path is not a security boundary; API authentication is.
 
 ## Privacy and security
 
@@ -40,6 +40,7 @@ Before accepting real customer data, publish a privacy notice explaining control
 - Worker and D1 remain undeployed; no production API is connected.
 - Admin dashboard supports enquiry review/status only; it is not a full CRM.
 - No email notification or automatic sending.
+- Archiving an enquiry does not delete its database record.
 - No business discovery provider, live audit provider or payment processing.
 - The public form retains an email-draft fallback until the API URL is configured.
 - Health endpoint confirms Worker availability and reports whether a DB binding exists, not full database integrity.
