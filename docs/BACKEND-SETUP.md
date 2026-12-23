@@ -20,9 +20,9 @@ The Worker source and admin interface are committed, but the Worker and database
 5. Apply schema: `wrangler d1 execute cican-local-seo --remote --file=backend/schema.sql`.
 6. Deploy: `wrangler deploy --config backend/wrangler.toml`.
 7. Set the exact production origin in `ALLOWED_ORIGIN`; never use a wildcard.
-8. Generate a SHA-256 password hash locally (do not put the password itself in Git):
-   `node -e "const c=require('node:crypto');process.stdout.write(c.createHash('sha256').update(process.argv[1]).digest('hex'))" "YOUR-STRONG-ADMIN-PASSWORD"`
-9. Add the hash as a Worker secret: `wrangler secret put ADMIN_PASSWORD_HASH`.
+8. Generate a salted PBKDF2-SHA-256 password record locally (310,000 iterations; do not put the password itself in Git):
+   `node -e "const c=require('node:crypto');const p=process.argv[1];const s=c.randomBytes(16);const h=c.pbkdf2Sync(p,s,310000,32,'sha256');process.stdout.write('pbkdf2$310000$'+s.toString('hex')+'$'+h.toString('hex'))" "YOUR-STRONG-ADMIN-PASSWORD"`
+9. Add the complete generated record as a Worker secret: `wrangler secret put ADMIN_PASSWORD_HASH`. The current Worker accepts PBKDF2 records only; legacy fast SHA-256 hashes are rejected.
 10. Generate a separate random signing secret and add it: `openssl rand -hex 32`, then `wrangler secret put SESSION_SECRET`.
 11. Add the deployed Worker URL to the `meta[name="cican-api-base"]` content value in both `index.html` and `admin/index.html`.
 12. Test the health route, a test enquiry, admin login, inbox loading and status updates before using real customer information.
