@@ -32,6 +32,7 @@ Run these with synthetic data. Do not paste passwords, tokens, database IDs or p
 | Enquiry with unsafe URL scheme | HTTP 400; no row created | [ ] |
 | Admin login with correct password | HTTP 200 and expiring signed session | [ ] |
 | Admin login with wrong password | HTTP 401 | [ ] |
+| Admin login when authentication secrets are missing | HTTP 503; no session issued | [ ] |
 | Repeated login attempts | Edge protection activates as configured | [ ] |
 | Admin inbox without token | HTTP 401 | [ ] |
 | Admin inbox with valid token | HTTP 200 and synthetic enquiry visible | [ ] |
