@@ -517,3 +517,29 @@ test("admin sessions reject tampered, malformed and wrong-secret bearer tokens",
     assert.equal(res.status, 401);
   }
 });
+
+test("admin login rejects an incorrect password without issuing a session", async () => {
+  const { env } = envWithDb({
+    ADMIN_PASSWORD_HASH: passwordHash("correct-test-password"),
+    SESSION_SECRET: "test-session-secret"
+  });
+  const res = await worker.fetch(new Request("https://api.example/api/admin/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ password: "incorrect-test-password" })
+  }), env);
+  assert.equal(res.status, 401);
+  const body = await res.json();
+  assert.equal(body.token, undefined);
+});
+
+test("admin login fails closed when authentication secrets are missing", async () => {
+  const { env } = envWithDb();
+  const res = await worker.fetch(new Request("https://api.example/api/admin/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ password: "any-password" })
+  }), env);
+  assert.equal(res.status, 503);
+  assert.equal((await res.json()).token, undefined);
+});
