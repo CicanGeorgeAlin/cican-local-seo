@@ -18,6 +18,7 @@ CICAN LOCAL SEO is an independent local-business visibility and website improvem
 - [Backend and deployment guide](docs/BACKEND-SETUP.md)
 - [Business Finder record standard](docs/BUSINESS-FINDER-RECORD-STANDARD.md)
 - [Production acceptance checklist](docs/PRODUCTION-ACCEPTANCE-CHECKLIST.md)
+- [Privacy notice implementation worksheet](docs/PRIVACY-NOTICE-IMPLEMENTATION-WORKSHEET.md)
 
 ## Architecture
 
