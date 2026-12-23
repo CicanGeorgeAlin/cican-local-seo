@@ -518,6 +518,33 @@ test("admin sessions reject tampered, malformed and wrong-secret bearer tokens",
   }
 });
 
+test("admin sessions reject oversized and expired bearer tokens", async () => {
+  const password = "test-only-password";
+  const { env } = envWithDb({ ADMIN_PASSWORD_HASH: passwordHash(password), SESSION_SECRET: "test-session-secret" });
+  const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ password })
+  }), env);
+  assert.equal(login.status, 200);
+  const { token } = await login.json();
+  const oversized = await worker.fetch(new Request("https://api.example/api/admin/enquiries", {
+    headers: { Authorization: "Bearer " + "A".repeat(10000) }
+  }), env);
+  assert.equal(oversized.status, 401);
+
+  const originalNow = Date.now;
+  try {
+    Date.now = () => originalNow() + 9 * 60 * 60 * 1000;
+    const expired = await worker.fetch(new Request("https://api.example/api/admin/enquiries", {
+      headers: { Authorization: "Bearer " + token }
+    }), env);
+    assert.equal(expired.status, 401);
+  } finally {
+    Date.now = originalNow;
+  }
+});
+
 test("admin login rejects an incorrect password without issuing a session", async () => {
   const { env } = envWithDb({
     ADMIN_PASSWORD_HASH: passwordHash("correct-test-password"),
