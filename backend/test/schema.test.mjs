@@ -26,11 +26,10 @@ test("prospect schema constrains workflow enums and contact review states", () =
 
 
 test("audit findings schema links each finding to a prospect and constrains evidence", () => {
-  const sql = readFileSync(new URL("../schema.sql", import.meta.url), "utf8");
-  assert.match(sql, /CREATE TABLE IF NOT EXISTS audit_findings/);
-  assert.match(sql, /prospect_id INTEGER NOT NULL REFERENCES prospects\(id\) ON DELETE CASCADE/);
-  assert.match(sql, /finding_status IN \('verified_issue', 'possible_opportunity', 'not_checked', 'not_applicable'\)/);
-  assert.match(sql, /length\(summary\) BETWEEN 1 AND 240/);
-  assert.match(sql, /length\(evidence_notes\) <= 3000/);
-  assert.match(sql, /idx_audit_findings_prospect/);
+  assert.match(schema, /CREATE TABLE IF NOT EXISTS audit_findings/);
+  assert.match(schema, /prospect_id INTEGER NOT NULL REFERENCES prospects\(id\) ON DELETE CASCADE/);
+  assert.match(schema, /finding_status IN \('verified_issue', 'possible_opportunity', 'not_checked', 'not_applicable'\)/);
+  assert.match(schema, /length\(summary\) BETWEEN 1 AND 240/);
+  assert.match(schema, /length\(evidence_notes\) <= 3000/);
+  assert.match(schema, /idx_audit_findings_prospect/);
 });
