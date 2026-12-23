@@ -35,7 +35,7 @@ Run these with synthetic data. Do not paste passwords, tokens, database IDs or p
 | Admin login when authentication secrets are missing | HTTP 503; no session issued | [ ] |
 | Repeated login attempts | Edge protection activates as configured | [ ] |
 | Admin inbox without token | HTTP 401 | [ ] |
-| Admin inbox with valid token | HTTP 200 and synthetic enquiry visible | [ ] |
+| Admin inbox with valid token | HTTP 200 and synthetic enquiry visible | [ ] |\n| Enquiry pagination | Page boundaries, total count and older records are correct | [ ] |\n| Prospect pagination with active filters | Page boundaries and filtered total remain correct | [ ] |
 | Update enquiry status | HTTP 200 and status persists | [ ] |
 | Create prospect with valid source evidence | HTTP 201 and record persists | [ ] |
 | Prospect search and filters | Correct matching records returned | [ ] |
