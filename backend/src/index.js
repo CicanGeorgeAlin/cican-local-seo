@@ -87,7 +87,8 @@ async function authorised(request, env) {
 }
 const TOO_LARGE = Symbol("request-too-large");
 async function readJson(request, maxBytes = 16000) {
-  if (!(request.headers.get("content-type") || "").toLowerCase().includes("application/json")) return null;
+  const mediaType = (request.headers.get("content-type") || "").split(";", 1)[0].trim().toLowerCase();
+  if (mediaType !== "application/json") return null;
   const declaredLength = Number(request.headers.get("content-length") || 0);
   if (declaredLength > maxBytes) return TOO_LARGE;
   if (!request.body) return null;
