@@ -20,10 +20,24 @@
       <form id="login-form"><label for="password">Admin password</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="200"><button class="primary" type="submit">Unlock workspace <span>↗</span></button><p class="message" id="login-message" role="status" aria-live="polite"></p></form>
     </section>
     <section class="workspace" id="workspace" hidden>
-      <div class="toolbar"><div><p class="panel-kicker">INBOX</p><h2>Business enquiries</h2></div><button class="quiet" id="refresh" type="button">Refresh ↻</button></div>
+      <div class="toolbar"><div><p class="panel-kicker">PRIVATE WORKSPACE</p><h2>Business desk</h2></div><button class="quiet" id="refresh" type="button">Refresh ↻</button></div>
+      <nav class="workspace-tabs" aria-label="Workspace sections"><button type="button" class="tab active" id="tab-enquiries">Enquiries</button><button type="button" class="tab" id="tab-prospects">Prospects</button></nav>
+      <section id="enquiries-view"><h3 class="section-heading">Incoming enquiries</h3>
       <div class="stats"><article class="stat"><span>All enquiries</span><strong id="total-count">0</strong></article><article class="stat"><span>New</span><strong id="new-count">0</strong></article><article class="stat"><span>Contacted</span><strong id="contacted-count">0</strong></article></div>
       <p class="message" id="workspace-message" role="status" aria-live="polite"></p>
       <div class="enquiry-list" id="enquiry-list"></div>
+      </section><section id="prospects-view" hidden><div class="toolbar"><div><p class="panel-kicker">EVIDENCE-FIRST REGISTER</p><h3 class="section-heading">Business prospects</h3></div><button class="quiet" id="prospects-refresh" type="button">Refresh ↻</button></div>
+      <form class="prospect-form" id="prospect-form"><h3>Add a prospect</h3><div class="form-grid">
+      <label>Business name *<input name="business_name" required maxlength="160"></label><label>Category<input name="category" maxlength="100"></label>
+      <label>Location *<input name="location" required maxlength="160"></label><label>Website<input name="website" type="url" placeholder="https://" maxlength="1000"></label>
+      <label>Public business email<input name="public_business_email" type="email" maxlength="254"></label><label>Public business phone<input name="public_business_phone" maxlength="60"></label>
+      <label>Evidence source URL *<input name="source_url" type="url" required placeholder="https://" maxlength="1000"></label>
+      <label>Source type *<select name="source_type" required><option value="official_website">Official website</option><option value="official_register">Official register</option><option value="licensed_provider">Licensed provider</option><option value="manual_field_check">Manual field check</option><option value="other_permitted_source">Other permitted source</option></select></label>
+      <label>Source checked date *<input name="source_checked_at" type="date" required></label><label>Confidence<select name="confidence"><option>low</option><option>medium</option><option>high</option></select></label></div>
+      <label class="notes-label">Evidence notes<textarea name="evidence_notes" rows="3" maxlength="4000" placeholder="Record what the source actually confirms."></textarea></label>
+      <button class="primary" type="submit">Save prospect</button><p class="message" id="prospect-message" role="status" aria-live="polite"></p></form>
+      <div class="prospect-filters"><label>Search<input id="prospect-search" type="search" placeholder="Business, category or location"></label><label>Verification<select id="verification-filter"><option value="">All verification</option><option>unverified</option><option>partially_verified</option><option>verified</option></select></label><label>Audit<select id="audit-filter"><option value="">All audits</option><option>not_started</option><option>in_progress</option><option>completed</option><option>not_applicable</option></select></label></div>
+      <div class="enquiry-list" id="prospect-list"></div><p class="footnote">A prospect record is not contact permission. Use permitted sources and conduct separate legal and human review before outreach.</p></section>
       <p class="footnote">Showing up to 200 most recent enquiries. Customer information is private; use it only to respond to the enquiry and follow the published retention policy.</p>
       <button class="quiet signout" id="signout" type="button">Sign out</button>
     </section>
