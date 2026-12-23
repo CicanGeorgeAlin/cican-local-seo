@@ -432,3 +432,21 @@ test("prospect creation accepts a valid ISO UTC timestamp", async () => {
   assert.equal(res.status, 201);
   assert.equal(calls.length, 1);
 });
+
+
+test("JSON request parsing accepts application/json parameters but rejects lookalike media types", async () => {
+  const { env, calls } = envWithDb();
+  const valid = await worker.fetch(new Request("https://api.example/api/enquiries", {
+    method: "POST",
+    headers: { "content-type": "application/json; charset=utf-8", Origin: origin },
+    body: JSON.stringify({ business: "Test business", location: "Dublin", email: "owner@example.ie", privacy_consent: true })
+  }), env);
+  assert.equal(valid.status, 201);
+  const invalid = await worker.fetch(new Request("https://api.example/api/enquiries", {
+    method: "POST",
+    headers: { "content-type": "application/jsonp", Origin: origin },
+    body: JSON.stringify({ business: "Test business", location: "Dublin", email: "owner@example.ie", privacy_consent: true })
+  }), env);
+  assert.equal(invalid.status, 400);
+  assert.equal(calls.length, 1);
+});
