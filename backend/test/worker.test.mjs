@@ -107,3 +107,34 @@ test("admin status updates validate the status and require authentication", asyn
   assert.equal(res.status, 401);
   assert.equal(calls.length, 0);
 });
+
+
+test("enquiry rejects non-web URL schemes", async () => {
+  const { env, calls } = envWithDb();
+  const req = new Request("https://api.example/api/enquiries", {
+    method: "POST",
+    headers: { "content-type": "application/json", Origin: origin },
+    body: JSON.stringify({ business: "Test business", website: "javascript:alert(1)", location: "Dublin", email: "owner@example.ie", privacy_consent: true })
+  });
+  const res = await worker.fetch(req, env);
+  assert.equal(res.status, 400);
+  assert.equal(calls.length, 0);
+});
+
+test("authenticated admin can archive an enquiry without implying data erasure", async () => {
+  const password = "test-only-password";
+  const hash = createHash("sha256").update(password).digest("hex");
+  const { env, calls } = envWithDb({ ADMIN_PASSWORD_HASH: hash, SESSION_SECRET: "test-session-secret" });
+  const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
+    method: "POST", headers: { "content-type": "application/json", Origin: origin },
+    body: JSON.stringify({ password })
+  }), env);
+  const { token } = await login.json();
+  const res = await worker.fetch(new Request("https://api.example/api/admin/enquiries/7", {
+    method: "PATCH", headers: { "content-type": "application/json", Authorization: "Bearer " + token, Origin: origin },
+    body: JSON.stringify({ status: "archived" })
+  }), env);
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).status, "archived");
+  assert.match(calls.at(-1).sql, /UPDATE enquiries SET status/);
+});
