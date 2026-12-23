@@ -47,7 +47,9 @@ Do not launch until each item has been completed and verified in the Cloudflare 
 
 After applying the current `backend/schema.sql` migration, an authenticated admin session can use:
 
-- `GET /api/admin/prospects` — returns up to 200 records, newest updated first. Optional query parameters: `q`, `verification_status`, `audit_status`, `contact_review_status`.\n- `POST /api/admin/prospects` — creates a prospect with business name, location, source URL, source type and source-checked date required. Optional fields include category, website, public business email/phone, evidence notes, verification, confidence, audit and contact-review states.\n- `PATCH /api/admin/prospects/:id` — updates supplied allow-listed fields only. URLs must use HTTP or HTTPS; enumerated states are validated.
+- `GET /api/admin/prospects` — returns up to 200 records, newest updated first. Optional query parameters: `q`, `verification_status`, `audit_status`, `contact_review_status`.
+- `POST /api/admin/prospects` — creates a prospect with business name, location, source URL, source type and source-checked date required. Optional fields include category, website, public business email/phone, evidence notes, verification, confidence, audit and contact-review states.
+- `PATCH /api/admin/prospects/:id` — updates supplied allow-listed fields only. URLs must use HTTP or HTTPS; enumerated states are validated.
 
 All prospect routes require the same signed bearer session as the enquiry inbox. The API does not discover or scrape businesses, verify facts independently, decide whether outreach is lawful, or send messages. `eligible_for_human_review` is only an internal review label, never proof of consent or legal permission. The `/admin/` interface now includes a Prospects tab with manual prospect entry, evidence source display, search and verification/audit/contact-review controls. It remains a static interface and cannot connect until the Worker, D1 migration and API URL are deployed.
 
