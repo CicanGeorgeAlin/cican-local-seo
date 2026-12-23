@@ -129,7 +129,7 @@ export default {
       if (match && request.method === "PATCH") {
         const id = Number(match[1]);
         const data = await readJson(request);
-        const allowed = ["new", "reviewed", "contacted", "closed", "deleted"];
+        const allowed = ["new", "reviewed", "contacted", "closed", "archived"];
         if (!data || !allowed.includes(data.status)) return response({ error: "Invalid enquiry status." }, 400, corsOrigin);
         try {
           const result = await env.DB.prepare("UPDATE enquiries SET status = ? WHERE id = ?").bind(data.status, id).run();
