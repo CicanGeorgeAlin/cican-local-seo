@@ -1,7 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.js";
-import { createHash } from "node:crypto";
+import { pbkdf2Sync } from "node:crypto";
+
+function passwordHash(password) {
+  const salt = "00112233445566778899aabbccddeeff";
+  const hash = pbkdf2Sync(password, Buffer.from(salt, "hex"), 310000, 32, "sha256").toString("hex");
+  return `pbkdf2$310000${salt}${hash}`;
+}
 
 const origin = "https://cicangeorgealin.github.io";
 function envWithDb(extra = {}) {
@@ -82,7 +88,7 @@ test("admin enquiry list requires a valid session", async () => {
 
 test("admin login issues a signed session and allows inbox access", async () => {
   const password = "test-only-password";
-  const hash = createHash("sha256").update(password).digest("hex");
+  const hash = passwordHash(password);
   const { env } = envWithDb({ ADMIN_PASSWORD_HASH: hash, SESSION_SECRET: "test-session-secret" });
   const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
     method: "POST", headers: { "content-type": "application/json", Origin: origin },
@@ -123,7 +129,7 @@ test("enquiry rejects non-web URL schemes", async () => {
 
 test("authenticated admin can archive an enquiry without implying data erasure", async () => {
   const password = "test-only-password";
-  const hash = createHash("sha256").update(password).digest("hex");
+  const hash = passwordHash(password);
   const { env, calls } = envWithDb({ ADMIN_PASSWORD_HASH: hash, SESSION_SECRET: "test-session-secret" });
   const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
     method: "POST", headers: { "content-type": "application/json", Origin: origin },
@@ -148,7 +154,7 @@ test("prospect register is private and requires a valid admin session", async ()
 
 test("authenticated admin can create an evidence-backed prospect", async () => {
   const password = "test-only-password";
-  const hash = createHash("sha256").update(password).digest("hex");
+  const hash = passwordHash(password);
   const { env, calls } = envWithDb({ ADMIN_PASSWORD_HASH: hash, SESSION_SECRET: "test-session-secret" });
   const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
     method: "POST", headers: { "content-type": "application/json", Origin: origin },
@@ -166,7 +172,7 @@ test("authenticated admin can create an evidence-backed prospect", async () => {
 
 test("prospect creation rejects unsafe source URLs and invalid source types", async () => {
   const password = "test-only-password";
-  const hash = createHash("sha256").update(password).digest("hex");
+  const hash = passwordHash(password);
   const { env, calls } = envWithDb({ ADMIN_PASSWORD_HASH: hash, SESSION_SECRET: "test-session-secret" });
   const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password })
@@ -188,7 +194,7 @@ test("prospect creation rejects unsafe source URLs and invalid source types", as
 
 test("authenticated admin can update prospect review fields", async () => {
   const password = "test-only-password";
-  const hash = createHash("sha256").update(password).digest("hex");
+  const hash = passwordHash(password);
   const { env, calls } = envWithDb({ ADMIN_PASSWORD_HASH: hash, SESSION_SECRET: "test-session-secret" });
   const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password })
@@ -215,7 +221,7 @@ test("prospect update rejects unknown fields", async () => {
 
 test("authenticated prospect search uses literal substring matching and returns results", async () => {
   const password = "test-only-password";
-  const hash = createHash("sha256").update(password).digest("hex");
+  const hash = passwordHash(password);
   const { env, calls } = envWithDb({ ADMIN_PASSWORD_HASH: hash, SESSION_SECRET: "test-session-secret" });
   const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password })
@@ -232,7 +238,7 @@ test("authenticated prospect search uses literal substring matching and returns 
 
 test("authenticated prospect update rejects inherited property names", async () => {
   const password = "test-only-password";
-  const hash = createHash("sha256").update(password).digest("hex");
+  const hash = passwordHash(password);
   const { env, calls } = envWithDb({ ADMIN_PASSWORD_HASH: hash, SESSION_SECRET: "test-session-secret" });
   const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password })
@@ -251,7 +257,7 @@ test("authenticated prospect update rejects inherited property names", async () 
 
 test("prospect contact-review filter is validated and applied by the protected API", async () => {
   const password = "test-only-password";
-  const hash = createHash("sha256").update(password).digest("hex");
+  const hash = passwordHash(password);
   const { env, calls } = envWithDb({ ADMIN_PASSWORD_HASH: hash, SESSION_SECRET: "test-session-secret" });
   const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password })
@@ -267,4 +273,16 @@ test("prospect contact-review filter is validated and applied by the protected A
     headers: { Authorization: "Bearer " + token }
   }), env);
   assert.equal(invalid.status, 400);
+});
+
+
+test("admin login rejects legacy fast hashes and malformed PBKDF2 settings", async () => {
+  for (const hash of ["00".repeat(32), "pbkdf2$1000$00112233445566778899aabbccddeeff$"+"00".repeat(32)]) {
+    const { env } = envWithDb({ ADMIN_PASSWORD_HASH: hash, SESSION_SECRET: "test-session-secret" });
+    const res = await worker.fetch(new Request("https://api.example/api/admin/login", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ password: "test-only-password" })
+    }), env);
+    assert.equal(res.status, 401);
+  }
 });
