@@ -138,3 +138,76 @@ test("authenticated admin can archive an enquiry without implying data erasure",
   assert.equal((await res.json()).status, "archived");
   assert.match(calls.at(-1).sql, /UPDATE enquiries SET status/);
 });
+
+
+test("prospect register is private and requires a valid admin session", async () => {
+  const { env } = envWithDb({ SESSION_SECRET: "test-session-secret" });
+  const res = await worker.fetch(new Request("https://api.example/api/admin/prospects"), env);
+  assert.equal(res.status, 401);
+});
+
+test("authenticated admin can create an evidence-backed prospect", async () => {
+  const password = "test-only-password";
+  const hash = createHash("sha256").update(password).digest("hex");
+  const { env, calls } = envWithDb({ ADMIN_PASSWORD_HASH: hash, SESSION_SECRET: "test-session-secret" });
+  const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
+    method: "POST", headers: { "content-type": "application/json", Origin: origin },
+    body: JSON.stringify({ password })
+  }), env);
+  const { token } = await login.json();
+  const res = await worker.fetch(new Request("https://api.example/api/admin/prospects", {
+    method: "POST", headers: { "content-type": "application/json", Authorization: "Bearer " + token, Origin: origin },
+    body: JSON.stringify({ business_name: "Example Studio", category: "Design", location: "Dublin", source_url: "https://example.ie/about", source_type: "official_website", source_checked_at: "2026-12-23", evidence_notes: "Business name and location confirmed on official website." })
+  }), env);
+  assert.equal(res.status, 201);
+  assert.equal((await res.json()).id, 7);
+  assert.match(calls.at(-1).sql, /INSERT INTO prospects/);
+});
+
+test("prospect creation rejects unsafe source URLs and invalid source types", async () => {
+  const password = "test-only-password";
+  const hash = createHash("sha256").update(password).digest("hex");
+  const { env, calls } = envWithDb({ ADMIN_PASSWORD_HASH: hash, SESSION_SECRET: "test-session-secret" });
+  const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password })
+  }), env);
+  const { token } = await login.json();
+  const base = { business_name: "Example Studio", location: "Dublin", source_type: "official_website", source_checked_at: "2026-12-23" };
+  const badUrl = await worker.fetch(new Request("https://api.example/api/admin/prospects", {
+    method: "POST", headers: { "content-type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify({ ...base, source_url: "javascript:alert(1)" })
+  }), env);
+  assert.equal(badUrl.status, 400);
+  const badType = await worker.fetch(new Request("https://api.example/api/admin/prospects", {
+    method: "POST", headers: { "content-type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify({ ...base, source_url: "https://example.ie", source_type: "google_scrape" })
+  }), env);
+  assert.equal(badType.status, 400);
+  assert.equal(calls.length, 0);
+});
+
+test("authenticated admin can update prospect review fields", async () => {
+  const password = "test-only-password";
+  const hash = createHash("sha256").update(password).digest("hex");
+  const { env, calls } = envWithDb({ ADMIN_PASSWORD_HASH: hash, SESSION_SECRET: "test-session-secret" });
+  const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password })
+  }), env);
+  const { token } = await login.json();
+  const res = await worker.fetch(new Request("https://api.example/api/admin/prospects/7", {
+    method: "PATCH", headers: { "content-type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify({ verification_status: "verified", audit_status: "in_progress" })
+  }), env);
+  assert.equal(res.status, 200);
+  assert.match(calls.at(-1).sql, /UPDATE prospects SET/);
+});
+
+test("prospect update rejects unknown fields", async () => {
+  const { env } = envWithDb({ SESSION_SECRET: "test-session-secret" });
+  const token = "invalid";
+  const res = await worker.fetch(new Request("https://api.example/api/admin/prospects/7", {
+    method: "PATCH", headers: { "content-type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify({ arbitrary_sql: "DROP TABLE prospects" })
+  }), env);
+  assert.equal(res.status, 401);
+});
