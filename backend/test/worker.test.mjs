@@ -19,7 +19,7 @@ function envWithDb(extra = {}) {
           calls.push({ sql, values });
           return {
             async run() { return { meta: { last_row_id: 7, changes: 1 } }; },
-            async first() { return { total: 201 }; },
+            async first() { return sql.includes("FROM prospects WHERE id = ?") && values[0] === 99 ? null : { total: 201 }; },
             async all() { return { results: [{ id: 7, business: "Test business", status: "new" }] }; }
           };
         },
