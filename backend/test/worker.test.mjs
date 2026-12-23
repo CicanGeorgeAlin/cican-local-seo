@@ -19,7 +19,9 @@ function envWithDb(extra = {}) {
           calls.push({ sql, values });
           return {
             async run() { return { meta: { last_row_id: 7, changes: 1 } }; },
-            async all() { return { results: [{ id: 7, business: "Test business", status: "new" }] }; }
+            async first() { return { total: 201 }; },
+            async first() { return { total: 201 }; },
+        async all() { return { results: [{ id: 7, business: "Test business", status: "new" }] }; }
           };
         },
         async all() { return { results: [{ id: 7, business: "Test business", status: "new" }] }; }
@@ -151,6 +153,46 @@ test("admin login enforces body size without Content-Length", async () => {
   assert.equal(req.headers.has("content-length"), false);
   const res = await worker.fetch(req, env);
   assert.equal(res.status, 413);
+});
+
+
+test("admin enquiry pagination is bounded and returns total metadata", async () => {
+  const { env, calls } = envWithDb({ ADMIN_PASSWORD_HASH: passwordHash("test-only-password"), SESSION_SECRET: "test-session-secret" });
+  const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: "test-only-password" })
+  }), env);
+  const { token } = await login.json();
+  const res = await worker.fetch(new Request("https://api.example/api/admin/enquiries?limit=500&offset=50", {
+    headers: { Authorization: "Bearer " + token }
+  }), env);
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.pagination.total, 201);
+  assert.equal(body.pagination.limit, 100);
+  assert.equal(body.pagination.offset, 50);
+  assert.equal(body.pagination.has_more, true);
+  assert.deepEqual(calls.at(-1).values, [100, 50]);
+});
+
+test("prospect pagination preserves filters in count and page queries", async () => {
+  const { env, calls } = envWithDb({ ADMIN_PASSWORD_HASH: passwordHash("test-only-password"), SESSION_SECRET: "test-session-secret" });
+  const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: "test-only-password" })
+  }), env);
+  const { token } = await login.json();
+  const res = await worker.fetch(new Request("https://api.example/api/admin/prospects?q=studio&verification_status=verified&limit=25&offset=25", {
+    headers: { Authorization: "Bearer " + token }
+  }), env);
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.pagination.total, 201);
+  assert.equal(body.pagination.limit, 25);
+  assert.equal(body.pagination.offset, 25);
+  assert.equal(body.pagination.has_more, true);
+  assert.match(calls.at(-2).sql, /COUNT\(\*\).*verification_status = \?/);
+  assert.deepEqual(calls.at(-2).values, ["studio", "studio", "studio", "verified"]);
+  assert.match(calls.at(-1).sql, /ORDER BY updated_at DESC, id DESC LIMIT \? OFFSET \?/);
+  assert.deepEqual(calls.at(-1).values, ["studio", "studio", "studio", "verified", 25, 25]);
 });
 
 test("admin status updates validate the status and require authentication", async () => {
