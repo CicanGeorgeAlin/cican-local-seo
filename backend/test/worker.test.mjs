@@ -393,3 +393,42 @@ test("admin login rejects legacy fast hashes and malformed PBKDF2 settings", asy
     assert.equal(res.status, 401);
   }
 });
+
+
+test("prospect source timestamps require strict ISO date-time syntax", async () => {
+  const password = "test-only-password";
+  const { env, calls } = envWithDb({ ADMIN_PASSWORD_HASH: passwordHash(password), SESSION_SECRET: "test-session-secret" });
+  const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password })
+  }), env);
+  const { token } = await login.json();
+  const base = { business_name: "Example Studio", location: "Dublin", source_url: "https://example.ie", source_type: "official_website" };
+  for (const source_checked_at of [
+    "2026-12-23T25:00:00Z",
+    "2026-12-23T12:61:00Z",
+    "2026-12-23T12:00:00garbage",
+    "2026-12-23T12:00:00"
+  ]) {
+    const res = await worker.fetch(new Request("https://api.example/api/admin/prospects", {
+      method: "POST", headers: { "content-type": "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify({ ...base, source_checked_at })
+    }), env);
+    assert.equal(res.status, 400, source_checked_at);
+  }
+  assert.equal(calls.length, 0);
+});
+
+test("prospect creation accepts a valid ISO UTC timestamp", async () => {
+  const password = "test-only-password";
+  const { env, calls } = envWithDb({ ADMIN_PASSWORD_HASH: passwordHash(password), SESSION_SECRET: "test-session-secret" });
+  const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password })
+  }), env);
+  const { token } = await login.json();
+  const res = await worker.fetch(new Request("https://api.example/api/admin/prospects", {
+    method: "POST", headers: { "content-type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify({ business_name: "Example Studio", location: "Dublin", source_url: "https://example.ie", source_type: "official_website", source_checked_at: "2026-12-23T12:30:45Z" })
+  }), env);
+  assert.equal(res.status, 201);
+  assert.equal(calls.length, 1);
+});
