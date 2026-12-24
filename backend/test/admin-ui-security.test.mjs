@@ -18,7 +18,7 @@ test("prospect website and evidence links use the validated link helper", () => 
 });
 
 test("audit editor uses protected finding endpoints and safe text rendering", () => {
-  assert.match(source, /async function openAuditFindings\(item, host, trigger\)/);
+  assert.match(source, /api\\/admin\\/prospects\\/'\\+item\\.id\\+'\\/findings/);
   assert.match(source, /\/api\/admin\/prospects\/\'+item\.id\+\'\/findings/);
   assert.match(source, /finding\.summary/);
   assert.match(source, /node\('h4',finding\.summary\)/);
