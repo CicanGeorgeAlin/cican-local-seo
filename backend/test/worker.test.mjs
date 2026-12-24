@@ -38,7 +38,6 @@ test("health endpoint reports service availability", async () => {
   assert.equal((await res.json()).ok, true);
   assert.equal(res.headers.get("x-content-type-options"), "nosniff");
   assert.equal(res.headers.get("x-frame-options"), "DENY");
-  assert.match(res.headers.get("access-control-allow-methods"), /DELETE/);
   assert.equal(res.headers.get("referrer-policy"), "no-referrer");
   assert.ok(res.headers.get("content-security-policy").includes("default-src"));
 });
@@ -53,6 +52,7 @@ test("allowed CORS preflight includes defensive response headers", async () => {
   assert.equal(res.headers.get("access-control-allow-origin"), origin);
   assert.equal(res.headers.get("x-content-type-options"), "nosniff");
   assert.equal(res.headers.get("x-frame-options"), "DENY");
+  assert.match(res.headers.get("access-control-allow-methods"), /DELETE/);
 });
 
 test("health endpoint returns CORS only to the configured site origin", async () => {
