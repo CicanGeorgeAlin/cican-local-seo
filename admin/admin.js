@@ -37,7 +37,7 @@ function renderAuditSummary(records,summary,report,item){
     section.append(node('h4',finding.category+' — '+finding.finding_status));
     section.append(node('p',finding.summary));
     if(finding.evidence_notes)section.append(node('p',finding.evidence_notes));
-    section.append(node('p','Checked: '+finding.checked_at));
+    section.append(node('p',(finding.finding_status==='not_checked'?'Review record date: ':'Checked: ')+finding.checked_at));
     const safe=safeHttpUrl(finding.source_url);
     if(safe)section.append(node('p','Source: '+safe));
     report.append(section);
@@ -71,7 +71,7 @@ async function openAuditFindings(item, host, trigger){
       entry.append(node('div',finding.category+' · '+finding.finding_status,'finding-meta'));
       entry.append(node('h4',finding.summary));
       if(finding.evidence_notes)entry.append(node('p',finding.evidence_notes));
-      const checked=node('p','Checked: '+finding.checked_at,'finding-meta');
+      const checked=node('p',(finding.finding_status==='not_checked'?'Review record date: ':'Checked: ')+finding.checked_at,'finding-meta');
       if(finding.source_url){const safe=safeHttpUrl(finding.source_url);if(safe){const link=node('a','Open evidence source ↗');link.href=safe;link.target='_blank';link.rel='noopener noreferrer';checked.append(' · ',link);}}
       entry.append(checked);list.append(entry);
     }
@@ -87,7 +87,7 @@ async function openAuditFindings(item, host, trigger){
     const status=document.createElement('select');status.name='finding_status';status.setAttribute('aria-label','Finding status');
     for(const [value,label] of [['verified_issue','Verified issue'],['possible_opportunity','Possible opportunity'],['not_checked','Not checked'],['not_applicable','Not applicable']]){const option=node('option',label);option.value=value;status.append(option);}
     const summary=document.createElement('input');summary.name='summary';summary.required=true;summary.maxLength=240;summary.placeholder='Short finding';summary.setAttribute('aria-label','Finding summary');
-    const checkedAt=document.createElement('input');checkedAt.name='checked_at';checkedAt.type='date';checkedAt.required=true;checkedAt.value=new Date().toISOString().slice(0,10);checkedAt.setAttribute('aria-label','Date checked');
+    const checkedAt=document.createElement('input');checkedAt.name='checked_at';checkedAt.type='date';checkedAt.required=true;checkedAt.value=new Date().toISOString().slice(0,10);checkedAt.setAttribute('aria-label','Review record date / date checked');
     grid.append(category,status,summary,checkedAt);form.append(grid);
     const notes=document.createElement('textarea');notes.name='evidence_notes';notes.maxLength=3000;notes.rows=3;notes.placeholder='What did you observe? Keep the evidence factual.';notes.setAttribute('aria-label','Evidence notes');form.append(notes);
     const source=document.createElement('input');source.name='source_url';source.type='url';source.maxLength=1000;source.placeholder='Evidence URL (https://…)';source.setAttribute('aria-label','Evidence source URL');form.append(source);
@@ -96,7 +96,7 @@ async function openAuditFindings(item, host, trigger){
     form.addEventListener('submit',async event=>{
       event.preventDefault();submit.disabled=true;message(feedback,'Saving evidence…');
       const data=Object.fromEntries(new FormData(form).entries());
-      try{await api('/api/admin/prospects/'+item.id+'/findings',{method:'POST',body:JSON.stringify(data)});form.reset();checkedAt.value=new Date().toISOString().slice(0,10);message(feedback,'Finding saved with its source and checked date.');const refreshed=await api('/api/admin/prospects/'+item.id+'/findings');const updated=refreshed.findings||[];renderAuditSummary(updated,auditSummary,report,item);list.replaceChildren();if(!updated.length)list.append(node('p','No audit findings recorded yet.','finding-empty'));for(const finding of updated){const entry=node('article',undefined,'finding-entry');entry.append(node('div',finding.category+' · '+finding.finding_status,'finding-meta'),node('h4',finding.summary));if(finding.evidence_notes)entry.append(node('p',finding.evidence_notes));const meta=node('p','Checked: '+finding.checked_at,'finding-meta');if(finding.source_url&&safeHttpUrl(finding.source_url)){const link=node('a','Open evidence source ↗');link.href=safeHttpUrl(finding.source_url);link.target='_blank';link.rel='noopener noreferrer';meta.append(' · ',link);}entry.append(meta);list.append(entry);}}
+      try{await api('/api/admin/prospects/'+item.id+'/findings',{method:'POST',body:JSON.stringify(data)});form.reset();checkedAt.value=new Date().toISOString().slice(0,10);message(feedback,'Finding saved with its source and checked date.');const refreshed=await api('/api/admin/prospects/'+item.id+'/findings');const updated=refreshed.findings||[];renderAuditSummary(updated,auditSummary,report,item);list.replaceChildren();if(!updated.length)list.append(node('p','No audit findings recorded yet.','finding-empty'));for(const finding of updated){const entry=node('article',undefined,'finding-entry');entry.append(node('div',finding.category+' · '+finding.finding_status,'finding-meta'),node('h4',finding.summary));if(finding.evidence_notes)entry.append(node('p',finding.evidence_notes));const meta=node('p',(finding.finding_status==='not_checked'?'Review record date: ':'Checked: ')+finding.checked_at,'finding-meta');if(finding.source_url&&safeHttpUrl(finding.source_url)){const link=node('a','Open evidence source ↗');link.href=safeHttpUrl(finding.source_url);link.target='_blank';link.rel='noopener noreferrer';meta.append(' · ',link);}entry.append(meta);list.append(entry);}}
       catch(error){message(feedback,error.message);}finally{submit.disabled=false;}
     });
     host.append(form);
