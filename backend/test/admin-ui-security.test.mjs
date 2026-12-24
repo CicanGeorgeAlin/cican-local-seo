@@ -65,3 +65,10 @@ test("standard audit checklist creates only unchecked, deduplicated review items
   assert.match(source, /Check that the business name matches its real-world branding/);
   assert.match(source, /Record any actual search observations with query, location and date/);
 });
+
+test("audit finding deletion requires confirmation and uses the prospect-scoped protected endpoint", () => {
+  assert.match(source, /Delete finding/);
+  assert.match(source, /window\.confirm\('Delete this audit finding permanently\?/);
+  assert.match(source, /method:'DELETE'/);
+  assert.match(source, /\/findings\/\'\+finding\.id/);
+});
