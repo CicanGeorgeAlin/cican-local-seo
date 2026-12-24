@@ -21,7 +21,7 @@ test("audit editor uses protected finding endpoints and safe text rendering", ()
   assert.ok(source.includes("api('/api/admin/prospects/'+item.id+'/findings"));
   assert.match(source, /finding\.summary/);
   assert.match(source, /node\('h4',finding\.summary\)/);
-  assert.match(source, /source\.rel='noopener noreferrer'/);
+  assert.match(source, /link\.rel='noopener noreferrer'/);
   assert.match(source, /finding_status/);
   assert.match(source, /checked_at/);
 });
