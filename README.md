@@ -65,3 +65,6 @@ The Worker and D1 database are **not deployed or connected to production**. The 
 7. Add permitted-source integrations and an evidence-backed audit engine only after the production foundation is secure.
 
 No scraping of Google Search or Google Maps is part of the current implementation. Prospect discovery must use permitted sources and preserve provenance.
+
+
+The admin audit workspace includes a reusable standard review checklist. It creates prompts as `not_checked` only; human inspection and evidence are still required before recording any outcome.
