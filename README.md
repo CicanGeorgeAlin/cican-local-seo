@@ -33,13 +33,13 @@ CICAN LOCAL SEO is an independent local-business visibility and website improvem
 - Public marketing homepage and responsive styling.
 - Admin sign-in interface, enquiry inbox and status management.
 - Protected prospect register with create, search, filters and review-state updates.
-- Prospect-level audit findings with controlled statuses, evidence notes, source URLs and checked dates; the admin interface can review and add findings.
+- Prospect-level audit findings with controlled statuses, evidence notes, source URLs and checked dates; the admin interface can review, add and correct findings.
 - Audit coverage summaries and printable evidence reports; coverage is explicitly not presented as an SEO score.
-- Worker routes for health, enquiries, admin login, enquiry management and prospect management.
+- Worker routes for health, enquiries, admin login, enquiry management, prospect management and authenticated audit-finding corrections.
 - D1 schema for enquiries, evidence-backed prospect records and prospect-level audit findings.
 - Automated Node.js syntax and backend tests in GitHub Actions.
 
-The PBKDF2-HMAC-SHA-256 authentication implementation and corrected test fixture passed backend checks on commit `45c8c277dc29ddd7825f901e433a0388a58b3398`. The latest production-checklist documentation commit `258eae7b844a912de9cddbf719e4b7256d88189a` also passed backend checks and GitHub Pages deployment. A passing unit-test job does not confirm a live Cloudflare deployment or end-to-end browser test.
+GitHub Actions runs syntax checks and automated regression tests for the Worker and browser scripts, and builds the GitHub Pages site. These checks do not confirm a live Cloudflare deployment or end-to-end browser acceptance.
 
 ## Principles and safeguards
 
