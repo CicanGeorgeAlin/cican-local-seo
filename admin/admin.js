@@ -123,7 +123,8 @@ async function openAuditFindings(item, host, trigger){
         ['Performance','Review page loading behaviour using a suitable measurement tool'],
         ['Local visibility','Record any actual search observations with query, location and date']
       ];
-      const existing=new Set(records.map(f=>f.category+'|'+f.summary));
+      const current=await api('/api/admin/prospects/'+item.id+'/findings');
+      const existing=new Set((current.findings||[]).map(f=>f.category+'|'+f.summary));
       const pending=template.filter(([category,summary])=>!existing.has(category+'|'+summary));
       if(!pending.length){message(checklistFeedback,'The standard checklist is already present for this prospect.');return;}
       checklistButton.disabled=true;message(checklistFeedback,'Adding '+pending.length+' unchecked review items…');
