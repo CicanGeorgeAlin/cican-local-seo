@@ -268,7 +268,7 @@ export default {
           return response({ ok: true, id: Number(saved.meta?.last_row_id || 0) }, 201, corsOrigin);
         } catch { return response({ error: "Could not access audit findings. Confirm the audit findings migration has been applied." }, 500, corsOrigin); }
       }
-      const findingMatch = url.pathname.match(/^\\/api\\/admin\\/prospects\\/(\\d+)\\/findings\\/(\\d+)$/);
+      const findingMatch = url.pathname.match(/^\/api\/admin\/prospects\/(\d+)\/findings\/(\d+)$/);
       if (findingMatch && request.method === "PATCH") {
         const prospectId = Number(findingMatch[1]);
         const findingId = Number(findingMatch[2]);
