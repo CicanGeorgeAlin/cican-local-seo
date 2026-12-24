@@ -66,6 +66,7 @@ Run these with synthetic data. Do not paste passwords, tokens, database IDs or p
 - [ ] Admin session is not persisted in local storage or session storage.
 - [ ] Prospect, enquiry and audit finding content is inserted as text, not interpreted as HTML.
 - [ ] Audit editor can list findings, add a finding, correct an existing finding, and display its source and checked date.
+- [ ] Standard checklist template adds only `not_checked` prompts, skips exact existing duplicates, and does not imply checks were performed.
 - [ ] Audit coverage summary updates after saving and never presents coverage as an SEO performance score.
 - [ ] Printable report contains only the selected prospect's findings and includes the evidence disclaimer.
 - [ ] Unsafe links cannot be opened from stored records.
