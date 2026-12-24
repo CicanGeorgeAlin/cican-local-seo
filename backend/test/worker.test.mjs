@@ -688,3 +688,22 @@ test("admin login fails closed when authentication secrets are missing", async (
   assert.equal(res.status, 503);
   assert.equal((await res.json()).token, undefined);
 });
+
+test("authenticated admin can delete only an audit finding belonging to the selected prospect", async () => {
+  const password = "test-only-password";
+  const { env, calls } = envWithDb({ ADMIN_PASSWORD_HASH: passwordHash(password), SESSION_SECRET: "test-session-secret" });
+  const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password })
+  }), env);
+  const { token } = await login.json();
+  const deleted = await worker.fetch(new Request("https://api.example/api/admin/prospects/7/findings/12", {
+    method: "DELETE", headers: { Authorization: "Bearer " + token }
+  }), env);
+  assert.equal(deleted.status, 200);
+  assert.match(calls.at(-1).sql, /DELETE FROM audit_findings WHERE id = \? AND prospect_id = \?/);
+  assert.deepEqual(calls.at(-1).values, [12, 7]);
+  const missingParent = await worker.fetch(new Request("https://api.example/api/admin/prospects/99/findings/12", {
+    method: "DELETE", headers: { Authorization: "Bearer " + token }
+  }), env);
+  assert.equal(missingParent.status, 404);
+});
