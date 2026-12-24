@@ -51,7 +51,7 @@ test("unchecked audit records are not presented as checked", () => {
 
 test("audit finding editor supports protected, validated corrections", () => {
   assert.match(source, /function buildFindingEditForm\(finding,item,host,trigger\)/);
-  assert.match(source, /\/findings\/\'+finding\.id/);
+  assert.ok(source.includes("'/findings/'+finding.id"));
   assert.match(source, /buildFindingEditForm\(finding,item,host,trigger\)/);
   assert.match(source, /finding\.source_url/);
   assert.match(source, /finding\.evidence_notes/);
