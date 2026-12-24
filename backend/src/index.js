@@ -17,7 +17,7 @@ function response(body, status = 200, origin = "", extra = {}) {
     headers.set("access-control-allow-origin", origin);
     headers.set("access-control-allow-credentials", "true");
     headers.set("vary", "Origin");
-    headers.set("access-control-allow-methods", "GET, POST, PATCH, OPTIONS");
+    headers.set("access-control-allow-methods", "GET, POST, PATCH, DELETE, OPTIONS");
     headers.set("access-control-allow-headers", "Content-Type, Authorization");
   }
   for (const [key, value] of Object.entries(extra)) headers.set(key, value);
@@ -135,7 +135,7 @@ export default {
       return new Response(null, { status: 204, headers: {
         "access-control-allow-origin": corsOrigin,
         "access-control-allow-credentials": "true",
-        "access-control-allow-methods": "GET, POST, PATCH, OPTIONS",
+        "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
         "access-control-allow-headers": "Content-Type, Authorization",
         "access-control-max-age": "86400", "vary": "Origin",
         "x-content-type-options": "nosniff",
