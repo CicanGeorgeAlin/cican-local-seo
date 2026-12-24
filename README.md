@@ -33,8 +33,9 @@ CICAN LOCAL SEO is an independent local-business visibility and website improvem
 - Public marketing homepage and responsive styling.
 - Admin sign-in interface, enquiry inbox and status management.
 - Protected prospect register with create, search, filters and review-state updates.
+- Prospect-level audit findings with controlled statuses, evidence notes, source URLs and checked dates; the admin interface can review and add findings.
 - Worker routes for health, enquiries, admin login, enquiry management and prospect management.
-- D1 schema for enquiries and evidence-backed prospect records.
+- D1 schema for enquiries, evidence-backed prospect records and prospect-level audit findings.
 - Automated Node.js syntax and backend tests in GitHub Actions.
 
 The PBKDF2-HMAC-SHA-256 authentication implementation and corrected test fixture passed backend checks on commit `45c8c277dc29ddd7825f901e433a0388a58b3398`. The latest production-checklist documentation commit `258eae7b844a912de9cddbf719e4b7256d88189a` also passed backend checks and GitHub Pages deployment. A passing unit-test job does not confirm a live Cloudflare deployment or end-to-end browser test.
@@ -52,7 +53,7 @@ The PBKDF2-HMAC-SHA-256 authentication implementation and corrected test fixture
 
 ## Deployment status and next work
 
-The Worker and D1 database are **not deployed or connected to production**. The admin interface's API-base setting is blank, so it is not yet a working live workspace. Before launch:
+The Worker and D1 database are **not deployed or connected to production**. The audit findings table is included in the updated `backend/schema.sql` and must be applied as part of the initial D1 migration before using the audit editor. The admin interface's API-base setting is blank, so it is not yet a working live workspace. Before launch:
 
 1. Create and configure the Cloudflare Worker and D1 database, then apply `backend/schema.sql`.
 2. Configure the exact Pages origin and Worker secrets outside the repository.
