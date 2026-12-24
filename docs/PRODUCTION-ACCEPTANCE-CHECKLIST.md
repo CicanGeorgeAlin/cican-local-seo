@@ -40,7 +40,10 @@ Run these with synthetic data. Do not paste passwords, tokens, database IDs or p
 | Prospect pagination with active filters | Page boundaries and filtered total remain correct | [ ] |
 | Zero, negative or malformed pagination parameters | Safe default page size and offset are applied | [ ] |
 | Update enquiry status | HTTP 200 and status persists | [ ] |
-| Create prospect with valid source evidence | HTTP 201 and record persists | [ ] |\n| List audit findings for an existing prospect | HTTP 200; only that prospect's findings are returned | [ ] |\n| Create audit finding with valid evidence | HTTP 201; category, status, source and checked date persist | [ ] |\n| Create audit finding for missing prospect or invalid date/source | HTTP 404 or HTTP 400; no finding created | [ ] |
+| Create prospect with valid source evidence | HTTP 201 and record persists | [ ] |
+| List audit findings for an existing prospect | HTTP 200; only that prospect's findings are returned | [ ] |
+| Create audit finding with valid evidence | HTTP 201; category, status, source and checked date persist | [ ] |
+| Create audit finding for missing prospect or invalid date/source | HTTP 404 or HTTP 400; no finding created | [ ] |
 | Prospect search and filters | Correct matching records returned | [ ] |
 | Prospect update with unsupported field | HTTP 400; no unintended update | [ ] |
 | Expired or invalid session | HTTP 401 | [ ] |
@@ -58,7 +61,8 @@ Run these with synthetic data. Do not paste passwords, tokens, database IDs or p
 - [ ] Admin page is reachable only through the intended access path.
 - [ ] Admin login, refresh, tab switching, search, filters and sign-out work.
 - [ ] Admin session is not persisted in local storage or session storage.
-- [ ] Prospect, enquiry and audit finding content is inserted as text, not interpreted as HTML.\n- [ ] Audit editor can list findings, add a finding, and display its source and checked date.
+- [ ] Prospect, enquiry and audit finding content is inserted as text, not interpreted as HTML.
+- [ ] Audit editor can list findings, add a finding, and display its source and checked date.
 - [ ] Unsafe links cannot be opened from stored records.
 - [ ] No secrets or personal data appear in frontend source, URLs or browser console output.
 
