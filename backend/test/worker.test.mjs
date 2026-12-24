@@ -329,6 +329,13 @@ test("audit findings require an existing prospect and preserve evidence provenan
   assert.equal(created.status, 201);
   assert.match(calls.at(-1).sql, /INSERT INTO audit_findings/);
   assert.equal(calls.at(-1).values[0], 7);
+  const listed = await worker.fetch(new Request("https://api.example/api/admin/prospects/7/findings", {
+    headers: { Authorization: "Bearer " + token }
+  }), env);
+  assert.equal(listed.status, 200);
+  const listing = await listed.json();
+  assert.equal(listing.findings.length, 1);
+  assert.match(calls.at(-1).sql, /FROM audit_findings WHERE prospect_id = \?/);
   const invalid = await worker.fetch(new Request("https://api.example/api/admin/prospects/7/findings", {
     method: "POST", headers: { "content-type": "application/json", Authorization: "Bearer " + token },
     body: JSON.stringify({ category: "Website", finding_status: "verified_issue", summary: "Invalid date", checked_at: "2026-02-31" })
