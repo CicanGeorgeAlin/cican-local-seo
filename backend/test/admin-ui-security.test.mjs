@@ -25,3 +25,12 @@ test("audit editor uses protected finding endpoints and safe text rendering", ()
   assert.match(source, /finding_status/);
   assert.match(source, /checked_at/);
 });
+
+test("audit report labels coverage separately from SEO performance and supports printing", () => {
+  assert.match(source, /function renderAuditSummary\(records,summary,report,item\)/);
+  assert.match(source, /const checked=total-counts\.not_checked/);
+  assert.match(source, /coverage\+'% coverage/);
+  assert.match(source, /This is coverage only, not an SEO score or ranking prediction/);
+  assert.match(source, /window\.print\(\)/);
+  assert.match(source, /safeHttpUrl\(finding\.source_url\)/);
+});
