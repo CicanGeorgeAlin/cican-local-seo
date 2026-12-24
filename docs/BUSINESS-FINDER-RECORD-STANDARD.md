@@ -72,3 +72,10 @@ This is an illustrative format, not a real prospect record.
 ## Current implementation boundary
 
 The protected API now supports listing and creating individual audit findings at `/api/admin/prospects/:id/findings`. Each finding is tied to a prospect and stores a category, controlled finding status, concise summary, evidence notes, optional HTTP(S) source URL and checked date. The endpoint does not independently verify the source or decide whether a business should be contacted. Provider discovery, automated Google ranking checks, automated site crawling and an outreach-permission engine are not implemented.
+
+## Audit coverage and printable report
+
+The admin audit workspace calculates **coverage**, not an SEO score. A recorded finding with status `verified_issue`, `possible_opportunity` or `not_applicable` counts as checked; `not_checked` remains outstanding. Coverage is the share of recorded checklist items that have a recorded outcome. It is not a quality grade, Google ranking estimate or prediction of business results.
+
+The printable report includes the business name and location, preparation date, status totals, finding summaries, evidence notes, checked dates and safe HTTP(S) source URLs. Reports must be reviewed by a person before being shared. A report with no findings is not evidence that a business has no issues; it means no checks have yet been recorded.
+
