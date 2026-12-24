@@ -67,7 +67,6 @@ function buildFindingEditForm(finding,item,host,trigger){
   grid.append(category,status,short,date);form.append(grid);
   const notes=document.createElement('textarea');notes.name='evidence_notes';notes.maxLength=3000;notes.rows=3;notes.value=finding.evidence_notes||'';notes.setAttribute('aria-label','Edit evidence notes');form.append(notes);
   const source=document.createElement('input');source.name='source_url';source.type='url';source.maxLength=1000;source.value=finding.source_url||'';source.placeholder='Evidence URL (https://…)';source.setAttribute('aria-label','Edit evidence source URL');form.append(source);
-  const save=node('button','Save correction','primary');save.type='submit';form.append(save);
   const actions=node('div',undefined,'finding-actions');
   const save=node('button','Save correction','primary');save.type='submit';
   const remove=node('button','Delete finding','quiet danger-button');remove.type='button';
