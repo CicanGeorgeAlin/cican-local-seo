@@ -343,6 +343,28 @@ test("audit findings require an existing prospect and preserve evidence provenan
   assert.equal(invalid.status, 400);
 });
 
+test("authenticated admin can correct an audit finding without crossing prospect boundaries", async () => {
+  const password = "test-only-password";
+  const { env, calls } = envWithDb({ ADMIN_PASSWORD_HASH: passwordHash(password), SESSION_SECRET: "test-session-secret" });
+  const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password })
+  }), env);
+  const { token } = await login.json();
+  const updated = await worker.fetch(new Request("https://api.example/api/admin/prospects/7/findings/12", {
+    method: "PATCH", headers: { "content-type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify({ category: "Website", finding_status: "possible_opportunity", summary: "Updated finding", evidence_notes: "Rechecked manually.", source_url: "https://example.ie", checked_at: "2026-12-24" })
+  }), env);
+  assert.equal(updated.status, 200);
+  assert.match(calls.at(-1).sql, /UPDATE audit_findings SET/);
+  assert.match(calls.at(-1).sql, /WHERE id = \? AND prospect_id = \?/);
+  assert.equal(calls.at(-1).values.at(-1), 7);
+  const unsafe = await worker.fetch(new Request("https://api.example/api/admin/prospects/7/findings/12", {
+    method: "PATCH", headers: { "content-type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify({ category: "Website", finding_status: "verified_issue", summary: "Unsafe", evidence_notes: "", source_url: "javascript:alert(1)", checked_at: "2026-12-24" })
+  }), env);
+  assert.equal(unsafe.status, 400);
+});
+
 test("prospect creation rejects unsafe source URLs and invalid source types", async () => {
   const password = "test-only-password";
   const hash = passwordHash(password);
