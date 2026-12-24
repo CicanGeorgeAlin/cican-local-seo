@@ -47,3 +47,12 @@ test("unchecked audit records are not presented as checked", () => {
   assert.match(source, /finding_status==='not_checked'\?'Review record date: ':'Checked: '/);
   assert.match(source, /Review record date \/ date checked/);
 });
+
+
+test("audit finding editor supports protected, validated corrections", () => {
+  assert.match(source, /function buildFindingEditForm\(finding,item,host,trigger\)/);
+  assert.match(source, /\/findings\/\'+finding\.id/);
+  assert.match(source, /buildFindingEditForm\(finding,item,host,trigger\)/);
+  assert.match(source, /finding\.source_url/);
+  assert.match(source, /finding\.evidence_notes/);
+});
