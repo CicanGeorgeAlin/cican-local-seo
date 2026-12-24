@@ -99,6 +99,46 @@ async function openAuditFindings(item, host, trigger){
     printButton.type='button';
     printButton.addEventListener('click',()=>{document.body.classList.add('printing-audit');report.classList.add('print-target');window.print();});
     host.append(printButton,report);
+    const checklistButton=node('button','Add standard review checklist','quiet audit-print-button');
+    checklistButton.type='button';
+    const checklistFeedback=node('p','','message');checklistFeedback.setAttribute('role','status');
+    checklistButton.addEventListener('click',async()=>{
+      const template=[
+        ['Google Business Profile','Check that the business name matches its real-world branding'],
+        ['Google Business Profile','Review primary and secondary business categories'],
+        ['Google Business Profile','Check address or service-area accuracy where publicly applicable'],
+        ['Google Business Profile','Review opening hours and special hours'],
+        ['Google Business Profile','Check profile website and contact links'],
+        ['Google Business Profile','Review whether current, genuine business photos are present'],
+        ['Reviews and reputation','Review recent public customer feedback and response patterns'],
+        ['Reviews and reputation','Check whether owner responses are present where appropriate'],
+        ['Website','Check mobile layout and navigation'],
+        ['Website','Check HTTPS and whether key pages load'],
+        ['Website','Review page titles and descriptions'],
+        ['Website','Check whether services and service locations are clearly explained'],
+        ['Contact details and NAP','Compare business name, address and phone details across available sources'],
+        ['Contact details and NAP','Check that contact methods work and are clearly presented'],
+        ['Content and relevance','Review whether page content matches the services offered'],
+        ['Accessibility and usability','Check headings, form labels, contrast and keyboard navigation'],
+        ['Performance','Review page loading behaviour using a suitable measurement tool'],
+        ['Local visibility','Record any actual search observations with query, location and date']
+      ];
+      const existing=new Set(records.map(f=>f.category+'|'+f.summary));
+      const pending=template.filter(([category,summary])=>!existing.has(category+'|'+summary));
+      if(!pending.length){message(checklistFeedback,'The standard checklist is already present for this prospect.');return;}
+      checklistButton.disabled=true;message(checklistFeedback,'Adding '+pending.length+' unchecked review items…');
+      let saved=0;
+      try{
+        for(const [category,summary] of pending){
+          await api('/api/admin/prospects/'+item.id+'/findings',{method:'POST',body:JSON.stringify({category,finding_status:'not_checked',summary,evidence_notes:'',checked_at:new Date().toISOString().slice(0,10)})});
+          saved++;
+        }
+        message(checklistFeedback,saved+' checklist items added as Not checked. No audit result has been assumed.');
+        host.hidden=true;openAuditFindings(item,host,trigger);
+      }catch(error){message(checklistFeedback,saved+' items saved; remaining items were not added. '+error.message);}
+      finally{checklistButton.disabled=false;}
+    });
+    host.append(checklistButton,checklistFeedback);
     const form=document.createElement('form');form.className='finding-form';
     const heading=node('h4','Add a finding');form.append(heading);
     const grid=node('div',undefined,'finding-grid');
