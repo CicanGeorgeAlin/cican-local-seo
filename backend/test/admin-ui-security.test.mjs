@@ -60,7 +60,7 @@ test("audit finding editor supports protected, validated corrections", () => {
 test("standard audit checklist creates only unchecked, deduplicated review items", () => {
   assert.match(source, /Add standard review checklist/);
   assert.match(source, /finding_status:'not_checked'/);
-  assert.match(source, /const existing=new Set\(records\.map\(f=>f\.category\+'\\|'\+f\.summary\)\)/);
+  assert.match(source, /const current=await api\('\/api\/admin\/prospects\/'\+item\.id\+'\/findings'\)/);
   assert.match(source, /No audit result has been assumed/);
   assert.match(source, /Check that the business name matches its real-world branding/);
   assert.match(source, /Record any actual search observations with query, location and date/);
