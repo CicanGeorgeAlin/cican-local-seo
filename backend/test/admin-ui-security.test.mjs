@@ -34,3 +34,10 @@ test("audit report labels coverage separately from SEO performance and supports 
   assert.match(source, /window\.print\(\)/);
   assert.match(source, /safeHttpUrl\(finding\.source_url\)/);
 });
+
+test("audit editor offers consistent local SEO review categories", () => {
+  for (const category of ["Google Business Profile","Website","Reviews and reputation","Contact details and NAP","Local visibility","Content and relevance","Accessibility and usability","Performance","Other"]) {
+    assert.ok(source.includes(category));
+  }
+  assert.match(source, /category\.name='category'/);
+});
