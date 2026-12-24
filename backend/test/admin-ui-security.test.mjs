@@ -72,3 +72,13 @@ test("audit finding deletion requires confirmation and uses the prospect-scoped 
   assert.match(source, /method:'DELETE'/);
   assert.match(source, /\/findings\/\'\+finding\.id/);
 });
+
+test("prospect details editor updates only through the protected prospect PATCH endpoint", () => {
+  assert.match(source, /function buildProspectEditForm\\(item\\)/);
+  assert.match(source, /Edit prospect details/);
+  assert.match(source, /public_business_email/);
+  assert.match(source, /source_checked_at/);
+  assert.match(source, /source_type/);
+  assert.match(source, /method:'PATCH',body:JSON\\.stringify\\(data\\)/);
+  assert.match(source, /buildProspectEditForm\\(item\\)/);
+});
