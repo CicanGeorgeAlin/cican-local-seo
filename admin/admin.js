@@ -68,7 +68,17 @@ function buildFindingEditForm(finding,item,host,trigger){
   const notes=document.createElement('textarea');notes.name='evidence_notes';notes.maxLength=3000;notes.rows=3;notes.value=finding.evidence_notes||'';notes.setAttribute('aria-label','Edit evidence notes');form.append(notes);
   const source=document.createElement('input');source.name='source_url';source.type='url';source.maxLength=1000;source.value=finding.source_url||'';source.placeholder='Evidence URL (https://…)';source.setAttribute('aria-label','Edit evidence source URL');form.append(source);
   const save=node('button','Save correction','primary');save.type='submit';form.append(save);
+  const actions=node('div',undefined,'finding-actions');
+  const save=node('button','Save correction','primary');save.type='submit';
+  const remove=node('button','Delete finding','quiet danger-button');remove.type='button';
+  actions.append(save,remove);form.append(actions);
   const feedback=node('p','','message');feedback.setAttribute('role','status');form.append(feedback);
+  remove.addEventListener('click',async()=>{
+    if(!window.confirm('Delete this audit finding permanently? This cannot be undone.'))return;
+    remove.disabled=true;save.disabled=true;message(feedback,'Deleting finding…');
+    try{await api('/api/admin/prospects/'+item.id+'/findings/'+finding.id,{method:'DELETE'});message(feedback,'Finding deleted.');host.hidden=true;await openAuditFindings(item,host,trigger);}
+    catch(error){message(feedback,error.message);remove.disabled=false;save.disabled=false;}
+  });
   form.addEventListener('submit',async event=>{event.preventDefault();save.disabled=true;message(feedback,'Saving correction…');try{const data=Object.fromEntries(new FormData(form).entries());await api('/api/admin/prospects/'+item.id+'/findings/'+finding.id,{method:'PATCH',body:JSON.stringify(data)});message(feedback,'Correction saved.');host.hidden=true;await openAuditFindings(item,host,trigger);}catch(error){message(feedback,error.message);}finally{save.disabled=false;}});
   details.append(form);return details;
 }
