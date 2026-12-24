@@ -41,3 +41,9 @@ test("audit editor offers consistent local SEO review categories", () => {
   }
   assert.match(source, /category\.name='category'/);
 });
+
+
+test("unchecked audit records are not presented as checked", () => {
+  assert.match(source, /finding_status==='not_checked'\?'Review record date: ':'Checked: '/);
+  assert.match(source, /Review record date \/ date checked/);
+});
