@@ -53,6 +53,25 @@ $('#login-form').addEventListener('submit',async event=>{event.preventDefault();
 async function loadEnquiries(){message($('#workspace-message'),'Loading enquiries…');try{const result=await api('/api/admin/enquiries?limit='+pageSize+'&offset='+enquiryOffset);enquiries=result.enquiries||[];renderEnquiries(result.pagination||{total:enquiries.length,limit:pageSize,offset:enquiryOffset,has_more:false});message($('#workspace-message'),result.pagination?.total?'':'No enquiries have arrived yet.');}catch(error){message($('#workspace-message'),error.message);if(/Authentication required/i.test(error.message))showLogin();}}
 function updatePager(kind,p){const prefix=kind==='enquiry'?'enquiry':'prospect';const label=$('#'+prefix+'-page-info');const prev=$('#'+prefix+'-prev');const next=$('#'+prefix+'-next');if(!label||!prev||!next)return;const start=p.total? p.offset+1:0;const end=Math.min(p.offset+(kind==='enquiry'?enquiries.length:prospects.length),p.total);label.textContent='Showing '+start+'–'+end+' of '+p.total;prev.disabled=p.offset===0;next.disabled=!p.has_more;}
 function renderEnquiries(pagination={total:enquiries.length,limit:pageSize,offset:enquiryOffset,has_more:false}){ $('#total-count').textContent=pagination.total;$('#new-count').textContent=enquiries.filter(x=>x.status==='new').length;$('#contacted-count').textContent=enquiries.filter(x=>x.status==='contacted').length;const list=$('#enquiry-list');list.replaceChildren();if(!enquiries.length){list.append(node('div','Your inbox is clear.','panel'));updatePager('enquiry',pagination);return;}for(const item of enquiries){const card=node('article',undefined,'enquiry');const details=node('div');details.append(node('h3',item.business),node('p',(item.location||'')+' · '+(new Date(item.created_at).toLocaleString())));if(item.website){try{const u=new URL(item.website);if(['http:','https:'].includes(u.protocol)){const p=node('p');p.append('Website: ');const a=node('a',u.href);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';p.append(a);details.append(p);}}catch{}}const email=node('p','Email: '+item.email);details.append(email,node('span',item.status,'status'));const controls=node('div',undefined,'enquiry-controls');const select=document.createElement('select');select.setAttribute('aria-label','Enquiry status for '+item.business);for(const s of ['new','reviewed','contacted','closed','archived']){const option=node('option',s);option.value=s;option.selected=item.status===s;select.append(option);}select.addEventListener('change',async()=>{select.disabled=true;try{await api('/api/admin/enquiries/'+item.id,{method:'PATCH',body:JSON.stringify({status:select.value})});await loadEnquiries();}catch(error){message($('#workspace-message'),error.message);select.disabled=false;}});controls.append(select);card.append(details,controls);list.append(card);}updatePager('enquiry',pagination);}
+function buildFindingEditForm(finding,item,host,trigger){
+  const details=document.createElement('details');details.className='finding-edit';
+  const summary=node('summary','Edit finding');details.append(summary);
+  const form=document.createElement('form');form.className='finding-form';
+  const grid=node('div',undefined,'finding-grid');
+  const category=document.createElement('select');category.name='category';category.setAttribute('aria-label','Edit finding category');
+  for(const value of ['Google Business Profile','Website','Reviews and reputation','Contact details and NAP','Local visibility','Content and relevance','Accessibility and usability','Performance','Other']){const option=node('option',value);option.value=value;option.selected=finding.category===value;category.append(option);}
+  const status=document.createElement('select');status.name='finding_status';status.setAttribute('aria-label','Edit finding status');
+  for(const [value,label] of [['verified_issue','Verified issue'],['possible_opportunity','Possible opportunity'],['not_checked','Not checked'],['not_applicable','Not applicable']]){const option=node('option',label);option.value=value;option.selected=finding.finding_status===value;status.append(option);}
+  const short=document.createElement('input');short.name='summary';short.required=true;short.maxLength=240;short.value=finding.summary;short.setAttribute('aria-label','Edit finding summary');
+  const date=document.createElement('input');date.name='checked_at';date.type='date';date.required=true;date.value=String(finding.checked_at||'').slice(0,10);date.setAttribute('aria-label','Edit review date');
+  grid.append(category,status,short,date);form.append(grid);
+  const notes=document.createElement('textarea');notes.name='evidence_notes';notes.maxLength=3000;notes.rows=3;notes.value=finding.evidence_notes||'';notes.setAttribute('aria-label','Edit evidence notes');form.append(notes);
+  const source=document.createElement('input');source.name='source_url';source.type='url';source.maxLength=1000;source.value=finding.source_url||'';source.placeholder='Evidence URL (https://…)';source.setAttribute('aria-label','Edit evidence source URL');form.append(source);
+  const save=node('button','Save correction','primary');save.type='submit';form.append(save);
+  const feedback=node('p','','message');feedback.setAttribute('role','status');form.append(feedback);
+  form.addEventListener('submit',async event=>{event.preventDefault();save.disabled=true;message(feedback,'Saving correction…');try{const data=Object.fromEntries(new FormData(form).entries());await api('/api/admin/prospects/'+item.id+'/findings/'+finding.id,{method:'PATCH',body:JSON.stringify(data)});message(feedback,'Correction saved.');host.hidden=true;await openAuditFindings(item,host,trigger);}catch(error){message(feedback,error.message);}finally{save.disabled=false;}});
+  details.append(form);return details;
+}
 async function openAuditFindings(item, host, trigger){
   if(!host.hidden){host.hidden=true;trigger.textContent='Review audit findings';return;}
   host.hidden=false;trigger.textContent='Hide audit findings';host.replaceChildren(node('p','Loading evidence…','message'));
@@ -73,7 +92,7 @@ async function openAuditFindings(item, host, trigger){
       if(finding.evidence_notes)entry.append(node('p',finding.evidence_notes));
       const checked=node('p',(finding.finding_status==='not_checked'?'Review record date: ':'Checked: ')+finding.checked_at,'finding-meta');
       if(finding.source_url){const safe=safeHttpUrl(finding.source_url);if(safe){const link=node('a','Open evidence source ↗');link.href=safe;link.target='_blank';link.rel='noopener noreferrer';checked.append(' · ',link);}}
-      entry.append(checked);list.append(entry);
+      entry.append(checked,buildFindingEditForm(finding,item,host,trigger));list.append(entry);
     }
     host.append(list);
     const printButton=node('button','Print audit report','quiet audit-print-button');
