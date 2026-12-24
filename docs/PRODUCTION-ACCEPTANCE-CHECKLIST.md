@@ -43,6 +43,8 @@ Run these with synthetic data. Do not paste passwords, tokens, database IDs or p
 | Create prospect with valid source evidence | HTTP 201 and record persists | [ ] |
 | List audit findings for an existing prospect | HTTP 200; only that prospect's findings are returned | [ ] |
 | Create audit finding with valid evidence | HTTP 201; category, status, source and checked date persist | [ ] |
+| Audit coverage summary | Coverage counts exclude `not_checked` and are labelled as coverage, not an SEO score | [ ] |
+| Printable audit report | Report includes findings, evidence notes, checked dates and safe source URLs | [ ] |
 | Create audit finding for missing prospect or invalid date/source | HTTP 404 or HTTP 400; no finding created | [ ] |
 | Prospect search and filters | Correct matching records returned | [ ] |
 | Prospect update with unsupported field | HTTP 400; no unintended update | [ ] |
@@ -63,6 +65,8 @@ Run these with synthetic data. Do not paste passwords, tokens, database IDs or p
 - [ ] Admin session is not persisted in local storage or session storage.
 - [ ] Prospect, enquiry and audit finding content is inserted as text, not interpreted as HTML.
 - [ ] Audit editor can list findings, add a finding, and display its source and checked date.
+- [ ] Audit coverage summary updates after saving and never presents coverage as an SEO performance score.
+- [ ] Printable report contains only the selected prospect's findings and includes the evidence disclaimer.
 - [ ] Unsafe links cannot be opened from stored records.
 - [ ] No secrets or personal data appear in frontend source, URLs or browser console output.
 
