@@ -34,6 +34,7 @@ CICAN LOCAL SEO is an independent local-business visibility and website improvem
 - Admin sign-in interface, enquiry inbox and status management.
 - Protected prospect register with create, search, filters and review-state updates.
 - Prospect-level audit findings with controlled statuses, evidence notes, source URLs and checked dates; the admin interface can review and add findings.
+- Audit coverage summaries and printable evidence reports; coverage is explicitly not presented as an SEO score.
 - Worker routes for health, enquiries, admin login, enquiry management and prospect management.
 - D1 schema for enquiries, evidence-backed prospect records and prospect-level audit findings.
 - Automated Node.js syntax and backend tests in GitHub Actions.
