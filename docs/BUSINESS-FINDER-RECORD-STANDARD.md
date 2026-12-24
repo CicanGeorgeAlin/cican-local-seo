@@ -94,3 +94,7 @@ The admin audit workspace calculates **coverage**, not an SEO score. A recorded 
 
 The printable report includes the business name and location, preparation date, status totals, finding summaries, evidence notes, checked dates and safe HTTP(S) source URLs. Reports must be reviewed by a person before being shared. A report with no findings is not evidence that a business has no issues; it means no checks have yet been recorded.
 
+
+## Reusable standard review checklist
+
+The admin workspace can add a standard set of review prompts to a prospect. The template covers profile completeness, reviews, website usability and content, contact consistency, accessibility, performance and local-search observations. Every item is created as `not_checked`; adding the template is not an audit and does not verify any issue. A reviewer must inspect each item, record evidence and deliberately update its status. Re-adding the template skips exact category-and-summary matches already present for that prospect. The date stored on an unchecked item is a review-record date, not proof that the check was completed.
