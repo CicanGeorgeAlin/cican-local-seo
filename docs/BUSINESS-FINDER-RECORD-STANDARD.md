@@ -73,6 +73,21 @@ This is an illustrative format, not a real prospect record.
 
 The protected API now supports listing and creating individual audit findings at `/api/admin/prospects/:id/findings`. Each finding is tied to a prospect and stores a category, controlled finding status, concise summary, evidence notes, optional HTTP(S) source URL and checked date. The endpoint does not independently verify the source or decide whether a business should be contacted. Provider discovery, automated Google ranking checks, automated site crawling and an outreach-permission engine are not implemented.
 
+## Standard audit categories
+
+Use the admin editor's controlled categories to keep records comparable:
+- Google Business Profile
+- Website
+- Reviews and reputation
+- Contact details and NAP
+- Local visibility
+- Content and relevance
+- Accessibility and usability
+- Performance
+- Other
+
+A category is only a filing label. Do not mark an issue as verified without recording what was observed and a source or evidence note. Checks that cannot be confirmed must remain `not_checked`.
+
 ## Audit coverage and printable report
 
 The admin audit workspace calculates **coverage**, not an SEO score. A recorded finding with status `verified_issue`, `possible_opportunity` or `not_applicable` counts as checked; `not_checked` remains outstanding. Coverage is the share of recorded checklist items that have a recorded outcome. It is not a quality grade, Google ranking estimate or prediction of business results.
