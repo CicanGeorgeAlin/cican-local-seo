@@ -83,7 +83,7 @@ async function openAuditFindings(item, host, trigger){
     const form=document.createElement('form');form.className='finding-form';
     const heading=node('h4','Add a finding');form.append(heading);
     const grid=node('div',undefined,'finding-grid');
-    const category=document.createElement('input');category.name='category';category.required=true;category.maxLength=80;category.placeholder='Category (e.g. Website)';category.setAttribute('aria-label','Finding category');
+    const category=document.createElement('select');category.name='category';category.required=true;category.setAttribute('aria-label','Finding category');for(const value of ['Google Business Profile','Website','Reviews and reputation','Contact details and NAP','Local visibility','Content and relevance','Accessibility and usability','Performance','Other']){const option=node('option',value);option.value=value;category.append(option);}
     const status=document.createElement('select');status.name='finding_status';status.setAttribute('aria-label','Finding status');
     for(const [value,label] of [['verified_issue','Verified issue'],['possible_opportunity','Possible opportunity'],['not_checked','Not checked'],['not_applicable','Not applicable']]){const option=node('option',label);option.value=value;status.append(option);}
     const summary=document.createElement('input');summary.name='summary';summary.required=true;summary.maxLength=240;summary.placeholder='Short finding';summary.setAttribute('aria-label','Finding summary');
