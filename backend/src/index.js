@@ -295,6 +295,17 @@ export default {
           return response({ ok: true, id: findingId }, 200, corsOrigin);
         } catch { return response({ error: "Could not update audit finding." }, 500, corsOrigin); }
       }
+      if (findingMatch && request.method === "DELETE") {
+        const prospectId = Number(findingMatch[1]);
+        const findingId = Number(findingMatch[2]);
+        try {
+          const parent = await env.DB.prepare("SELECT id FROM prospects WHERE id = ?").bind(prospectId).first();
+          if (!parent) return response({ error: "Prospect not found." }, 404, corsOrigin);
+          const deleted = await env.DB.prepare("DELETE FROM audit_findings WHERE id = ? AND prospect_id = ?").bind(findingId, prospectId).run();
+          if (!deleted.meta?.changes) return response({ error: "Audit finding not found." }, 404, corsOrigin);
+          return response({ ok: true, id: findingId }, 200, corsOrigin);
+        } catch { return response({ error: "Could not delete audit finding." }, 500, corsOrigin); }
+      }
       const prospectMatch=url.pathname.match(/^\/api\/admin\/prospects\/(\d+)$/);
       if (prospectMatch && request.method === "PATCH") {
         const data=await readJson(request, 12000);
